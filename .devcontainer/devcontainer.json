@@ -1,0 +1,31 @@
+{
+  "name": "CIS5470Project — LLVM 14",
+  "build": {
+    "dockerfile": "../Dockerfile",
+    "context": ".."
+  },
+  "workspaceMount": "source=${localWorkspaceFolder},target=/project,type=bind",
+  "workspaceFolder": "/project",
+  "remoteEnv": {
+    "LD_LIBRARY_PATH": "/project/build:${containerEnv:LD_LIBRARY_PATH}"
+  },
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "cmake.buildDirectory": "${workspaceFolder}/build",
+        "cmake.configureSettings": {
+          "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+        },
+        "C_Cpp.default.compileCommands": "${workspaceFolder}/build/compile_commands.json"
+      },
+      "extensions": [
+        "ms-vscode.cpptools",
+        "ms-vscode.cmake-tools",
+        "RReverser.llvm",
+        "ms-python.python",
+        "ms-python.vscode-pylance"
+      ]
+    }
+  },
+  "postCreateCommand": "cmake -S . -B build && cmake --build build -j2"
+}
