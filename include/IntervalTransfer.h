@@ -1,17 +1,39 @@
 #pragma once
 
 #include "Interval.h"
+#include "StraightLineRanges.h"
+
 #include "llvm/ADT/DenseMap.h"
-#include "llvm/IR/Instruction.h"
+#include "llvm/IR/Instructions.h"
+#include "llvm/Support/JSON.h"
 
 namespace interval {
 
-using State = llvm::DenseMap<
-    const llvm::Value *, Interval
->;
+using State =
+    llvm::DenseMap<const llvm::Value *, Interval>;
 
-// Evaluate an instruction using the incoming state.
-// Integer arithmetic and cast semantics come from Yini.
+// Look up the interval of an LLVM value.
+Interval lookup(
+    const llvm::Value &Value,
+    const State &In
+);
+
+// Evaluate arithmetic and cast instructions.
+// These functions retain Yini's existing semantics.
+Interval arithmetic(
+    const llvm::BinaryOperator &Op,
+    const State &In,
+    llvm::json::Object &Row,
+    ReportMode Mode
+);
+
+Interval castRange(
+    const llvm::CastInst &Op,
+    unsigned Bits,
+    const State &In
+);
+
+// Common instruction evaluator for the CFG engine.
 Interval evaluateInstruction(
     const llvm::Instruction &Inst,
     const State &In

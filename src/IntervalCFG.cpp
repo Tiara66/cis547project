@@ -131,9 +131,24 @@ void IntervalCFG::run(llvm::Function &F) {
         if (!NewIn.reachable)
             continue;
 
-        // TEMPORARY: Identity transfer.
-        // Instruction evaluation will be added next.
+        // Start with the incoming abstract state.
         BlockState NewOut = NewIn;
+
+        // Evaluate each instruction in this basic block.
+        for (const auto &Inst : *BB) {
+            if (!Inst.getType()->isIntegerTy())
+                continue;
+
+            Interval Result = evaluateInstruction(
+                Inst, NewOut.values
+            );
+
+            // Missing entries represent top.
+            if (Result == Interval::top())
+                NewOut.values.erase(&Inst);
+            else
+                NewOut.values[&Inst] = Result;
+        }
 
         if (!equalState(NewOut, OutMap[BB])) {
             OutMap[BB] = NewOut;
