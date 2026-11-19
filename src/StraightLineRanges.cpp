@@ -17,7 +17,6 @@ std::string operandName(const Value &value) {
   value.printAsOperand(out, false);
   return out.str();
 }
-
 } // namespace
 
 PreservedAnalyses StraightLineRangesPass::run(Function &f, FunctionAnalysisManager &) {

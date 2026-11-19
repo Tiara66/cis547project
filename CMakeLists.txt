@@ -1,5 +1,6 @@
+
 cmake_minimum_required(VERSION 3.13)
-project(DivZeroAnalysis LANGUAGES C CXX)
+project(ArrayBounds LANGUAGES C CXX)
 
 find_package(LLVM 14 REQUIRED CONFIG)
 list(APPEND CMAKE_MODULE_PATH "${LLVM_CMAKE_DIR}")
@@ -12,17 +13,23 @@ option(USE_REFERENCE "Build with reference solution" OFF)
 
 add_definitions(${LLVM_DEFINITIONS})
 include_directories(${LLVM_INCLUDE_DIRS} include)
-link_directories(${LLVM_LIBRARY_DIRS} ${CMAKE_CURRENT_BINARY_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/reference)
+
+link_directories(
+  ${LLVM_LIBRARY_DIRS}
+  ${CMAKE_CURRENT_BINARY_DIR}
+  ${CMAKE_CURRENT_SOURCE_DIR}/reference
+)
 
 # --------------------------------------------------
-# Original Lab 6 analyzer
+# Original Lab 6 analyzer (Liulu)
 # --------------------------------------------------
 
-if (USE_REFERENCE)
+if(USE_REFERENCE)
 
   find_library(HiddenAnalysis libHiddenAnalysis.a)
 
   message(STATUS "Use reference solution")
+
   add_llvm_library(DivZeroPass MODULE
     src/DivZeroAnalysis.cpp
     src/Transfer.cpp
@@ -63,7 +70,7 @@ set_target_properties(IntervalDomain PROPERTIES
 )
 
 # --------------------------------------------------
-# Shared interval transfer functions
+# Shared interval transfer functions (Liulu + Yini)
 # --------------------------------------------------
 
 add_library(IntervalTransfer STATIC
@@ -85,53 +92,73 @@ target_link_libraries(IntervalTransfer PUBLIC
 )
 
 # --------------------------------------------------
-# Straight-line interval analysis (Yini)
-# Compile and link to verify refactoring
+# Integrated analyzer (Yini + Tianyun)
 # --------------------------------------------------
 
-add_llvm_library(IntervalRangesPass MODULE
+add_llvm_library(ArrayBoundsPass MODULE
+  src/ArrayBounds.cpp
+  src/Register.cpp
   src/StraightLineRanges.cpp
 )
 
-target_compile_features(IntervalRangesPass PRIVATE cxx_std_17)
+target_compile_features(ArrayBoundsPass PRIVATE cxx_std_17)
 
-target_link_libraries(IntervalRangesPass PRIVATE
+target_link_libraries(ArrayBoundsPass PRIVATE
   IntervalTransfer
 )
 
 # --------------------------------------------------
-# CFG tests (Liulu)
+# Tests (Liulu + Yini)
 # --------------------------------------------------
 
-enable_testing()
+include(CTest)
 
-add_executable(cfg_state_test
-  tests/cfg_state_test.cpp
-  src/IntervalCFG.cpp
-)
+if(BUILD_TESTING)
 
-target_compile_features(cfg_state_test PRIVATE cxx_std_17)
+  # Yini's interval domain test
+  add_executable(interval_domain_test
+    tests/interval_domain_test.cpp
+  )
 
-target_link_libraries(cfg_state_test PRIVATE
-  IntervalTransfer
-  LLVMCore
-  LLVMSupport
-)
+  target_compile_features(interval_domain_test PRIVATE cxx_std_17)
 
-add_test(NAME cfg_state COMMAND cfg_state_test)
+  target_link_libraries(interval_domain_test PRIVATE
+    IntervalDomain
+  )
 
-add_executable(cfg_worklist_test
-  tests/cfg_worklist_test.cpp
-  src/IntervalCFG.cpp
-)
+  add_test(NAME interval_domain COMMAND interval_domain_test)
 
-target_compile_features(cfg_worklist_test PRIVATE cxx_std_17)
+  # Liulu's CFG state test
+  add_executable(cfg_state_test
+    tests/cfg_state_test.cpp
+    src/IntervalCFG.cpp
+  )
 
-target_link_libraries(cfg_worklist_test PRIVATE
-  IntervalTransfer
-  LLVMCore
-  LLVMAsmParser
-  LLVMSupport
-)
+  target_compile_features(cfg_state_test PRIVATE cxx_std_17)
 
-add_test(NAME cfg_worklist COMMAND cfg_worklist_test)
+  target_link_libraries(cfg_state_test PRIVATE
+    IntervalTransfer
+    LLVMCore
+    LLVMSupport
+  )
+
+  add_test(NAME cfg_state COMMAND cfg_state_test)
+
+  # Liulu's CFG worklist test
+  add_executable(cfg_worklist_test
+    tests/cfg_worklist_test.cpp
+    src/IntervalCFG.cpp
+  )
+
+  target_compile_features(cfg_worklist_test PRIVATE cxx_std_17)
+
+  target_link_libraries(cfg_worklist_test PRIVATE
+    IntervalTransfer
+    LLVMCore
+    LLVMAsmParser
+    LLVMSupport
+  )
+
+  add_test(NAME cfg_worklist COMMAND cfg_worklist_test)
+
+endif()
