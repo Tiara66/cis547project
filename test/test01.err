@@ -1,0 +1,53 @@
+Dataflow Analysis Results:
+Instruction:   %add = add nsw i32 0, 1
+In set: 
+
+Out set: 
+    [ %add     |-> NonZero   ]
+
+Instruction:   %div = sdiv i32 1, 0
+In set: 
+    [ %add     |-> NonZero   ]
+Out set: 
+    [ %add     |-> NonZero   ]
+    [ %div     |-> Uninit    ]
+
+Instruction:   %tobool = icmp ne i32 %add, 0
+In set: 
+    [ %add     |-> NonZero   ]
+    [ %div     |-> Uninit    ]
+Out set: 
+    [ %add     |-> NonZero   ]
+    [ %div     |-> Uninit    ]
+    [ %tobool  |-> NonZero   ]
+
+Instruction:   br i1 %tobool, label %if.then, label %if.end
+In set: 
+    [ %add     |-> NonZero   ]
+    [ %div     |-> Uninit    ]
+    [ %tobool  |-> NonZero   ]
+Out set: 
+    [ %add     |-> NonZero   ]
+    [ %div     |-> Uninit    ]
+    [ %tobool  |-> NonZero   ]
+
+Instruction:   br label %if.end
+In set: 
+    [ %add     |-> NonZero   ]
+    [ %div     |-> Uninit    ]
+    [ %tobool  |-> NonZero   ]
+Out set: 
+    [ %add     |-> NonZero   ]
+    [ %div     |-> Uninit    ]
+    [ %tobool  |-> NonZero   ]
+
+Instruction:   ret i32 0
+In set: 
+    [ %add     |-> NonZero   ]
+    [ %div     |-> Uninit    ]
+    [ %tobool  |-> NonZero   ]
+Out set: 
+    [ %add     |-> NonZero   ]
+    [ %div     |-> Uninit    ]
+    [ %tobool  |-> NonZero   ]
+
