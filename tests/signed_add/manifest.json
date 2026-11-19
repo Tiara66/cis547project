@@ -1,0 +1,58 @@
+[
+  {
+    "file": "add_upper_bug.c",
+    "bug_class": "signed_add_overflow",
+    "bug_lines": [
+      5
+    ],
+    "supported": true
+  },
+  {
+    "file": "add_upper_safe.c",
+    "bug_class": "signed_add_overflow",
+    "bug_lines": [],
+    "supported": true
+  },
+  {
+    "file": "add_lower_bug.c",
+    "bug_class": "signed_add_overflow",
+    "bug_lines": [
+      5
+    ],
+    "supported": true
+  },
+  {
+    "file": "add_lower_safe.c",
+    "bug_class": "signed_add_overflow",
+    "bug_lines": [],
+    "supported": true
+  },
+  {
+    "file": "add_wide_bug.c",
+    "bug_class": "signed_add_overflow",
+    "bug_lines": [
+      5
+    ],
+    "supported": true
+  },
+  {
+    "file": "add_wide_safe.c",
+    "bug_class": "signed_add_overflow",
+    "bug_lines": [],
+    "supported": true
+  },
+  {
+    "file": "add_range_bug.c",
+    "bug_class": "signed_add_overflow",
+    "bug_lines": [
+      5
+    ],
+    "supported": true
+  },
+  {
+    "file": "add_range_safe.c",
+    "bug_class": "signed_add_overflow",
+    "bug_lines": [],
+    "supported": true
+  }
+]

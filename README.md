@@ -208,7 +208,7 @@ reuse LLVM's `collectOffset` and `DataLayout` directly.
 ## Current coverage
 
 The checker models fixed-size stack objects, directly resolvable GEP/bitcast chains
-and ordinary load/store accesses, using signed 64-bit offset ranges. It does not
+and ordinary load/store accesses, using signed 64-bit offset ranges. The array-bounds pass does not
 implement interval propagation, branch refinement, widening/narrowing or overflow
 checking. Unknown offsets in known objects produce conservative possible alerts.
 
@@ -220,3 +220,122 @@ The absence of an alert for those operations is not a safety result.
 Checks apply to the whole allocation. For example, `a[0][3]` in `int a[2][3]`
 violates an inner row boundary but is not detected if its access stays inside the
 outer object. Illegal pointer arithmetic before an access is not fully checked.
+
+## Interval domain foundation
+
+`include/Interval.h` and `src/Interval.cpp` provide an LLVM-independent interval
+domain in namespace `interval`. CMake builds it as the `IntervalDomain` library.
+This foundation is not yet connected to the registered array-bounds pass;
+that pass still uses its existing constant-only query adapter.
+
+An interval denotes a convex set of mathematical integers with inclusive bounds:
+
+| API | Meaning |
+| --- | --- |
+| `Interval::bottom()` or `Interval{}` | Empty set / unreachable state |
+| `Interval::top()` | All integers / unknown value |
+| `Interval::constant(3)` | Singleton `[3, 3]` |
+| `Interval::closed(1, 5)` | Finite interval `[1, 5]` |
+| `Interval::fromBounds(0, std::nullopt)` | `[0, +inf]` |
+| `Interval::fromBounds(std::nullopt, 5)` | `[-inf, 5]` |
+| `x.contains(v)` | Whether integer `v` belongs to `x` |
+| `x.isSubsetOf(y)` | Whether every value in `x` belongs to `y` |
+| `x.join(y)` | Smallest interval containing both inputs |
+| `x.meet(y)` | Intersection, or bottom when disjoint |
+| `x.toString()` / `stream << x` | Debug output |
+
+Reversed finite bounds normalize to bottom. Bottom and top are distinct: a
+default-constructed value is unreachable, while an unknown parameter needs top.
+Join includes gaps: `[1, 3]` joined with `[5, 7]` gives `[1, 7]`.
+
+Finite endpoints use `int64_t`, while absent endpoints explicitly denote
+infinity. `[INT64_MIN, INT64_MAX]` is therefore bounded and is not top. Check
+`isBottom()` before interpreting endpoint getters: bottom has no endpoints.
+`isBounded()` is true only for nonempty intervals with two finite endpoints.
+The separate interval-ranges pass below performs signed arithmetic propagation. Widening/narrowing and CFG
+propagation are also not implemented by this module.
+
+For later integration with `bounds::RangeQuery`, a bounded interval can supply
+its two endpoints as `bounds::Range`. Top and one-sided unbounded intervals
+must conservatively produce `std::nullopt` with the current bounds interface.
+Unreachable states must be handled through the reachability predicate; do not
+interpret bottom as a safe range. This module does not change that interface.
+
+### Run interval-domain tests
+
+After the usual CMake configure and build commands, run:
+
+```sh
+ctest --test-dir build --output-on-failure
+```
+
+The `interval_domain` test checks concrete-set behavior on small finite ranges,
+lattice laws, unknown/unreachable states, unbounded intervals, extreme endpoints,
+and debug output. Checks remain enabled in Release builds. The library itself
+has no LLVM dependency, so its tests can also be built on their own with a C++17
+compiler:
+
+```sh
+c++ -std=c++17 -Wall -Wextra -Werror -Iinclude src/Interval.cpp tests/interval_domain_test.cpp -o /tmp/interval_domain_test
+/tmp/interval_domain_test
+```
+
+## Straight-line integer ranges
+
+Run the example from the repository root after building:
+
+```sh
+opt-14 -load-pass-plugin=build/ArrayBoundsPass.so -passes=interval-ranges -disable-output tests/interval_straight_line.ll
+```
+
+For C inputs use the existing Clang flags above and the pipeline
+`function(mem2reg),interval-ranges` to promote eligible local variables to SSA.
+The pass visits single-block functions in instruction order. Each JSON line names
+the SSA value, operation, bit width and propagated result. For add, sub and mul,
+the line also shows both input ranges and the mathematical result endpoints as
+decimal strings. The example goes from [0, 255] to [2, 257], then [-252, 3]
+and finally [-6, 504].
+
+The trace uses signed interpretations of scalar integers of 1–64 bits. Unknown
+operands can use the full range of their type. Endpoints are calculated in 128
+bits. If a mathematical result can exceed the signed destination range, the
+next instruction receives top. This is a value-range trace, independent of bug
+reporting and source signedness. It handles sign extension, zero extension and
+simple truncations. Other integer instructions produce top, including unmodeled
+loads. Multi-block functions produce a skip record.
+
+## Signed addition check-in demo
+
+Build the LLVM 14 plugin as above. From the repository root run:
+
+```sh
+python3 scripts/evaluate.py --plugin build/ArrayBoundsPass.so --pipeline 'function(mem2reg),signed-add-overflow' --manifest tests/signed_add/manifest.json --output results/signed_add
+cat results/signed_add/add_range_bug.jsonl
+```
+
+Clang emits debug locations and mem2reg promotes local scalar variables.
+The pass propagates operand intervals in a single block, computes the sum with
+128-bit endpoints, and compares both endpoints to the signed limits at the
+instruction's width. A range entirely inside is safe, one entirely above or
+below is definite, and a range crossing a limit is possible. The last two
+statuses count as alerts. After either, propagation resumes with top. JSON
+includes the source location, input ranges, mathematical bounds and reason.
+
+This prototype checks scalar LLVM `add nsw` of 1–64 bits, as emitted for
+ordinary signed C addition by the supplied Clang flags. The flag specifies
+a signed no-wrap contract in IR. It is not general source type recovery.
+Unflagged scalar adds (including normal unsigned wraparound) and widths above
+64 are reported as unsupported. Compile with debug info for source locations.
+The checker skips declarations and reports multi-block functions as unsupported.
+
+The eight labeled C programs form four buggy/safe pairs: the 32-bit upper
+limit, the 32-bit lower limit, the 64-bit upper limit and a propagated byte
+input. In the last pair, doubling a byte produces [0, 510]. Input 255 takes
+the buggy sum one past INT_MAX and the safe sum exactly to INT_MAX.
+In the three constant pairs the input is ignored. The evaluator matches
+alerts by file, line and class, and saves per-case analysis times (including
+opt startup) in summary.json. Scores describe these small cases only.
+
+For the TA demo, compare the two byte-input reports, then show a definite
+case and the suite metrics. The next integration milestone is to use ranges
+from CFG propagation and evaluate branches and loops.

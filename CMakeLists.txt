@@ -6,5 +6,20 @@ include(HandleLLVMOptions)
 include(AddLLVM)
 add_definitions(${LLVM_DEFINITIONS})
 include_directories(${LLVM_INCLUDE_DIRS} include)
-add_llvm_library(ArrayBoundsPass MODULE src/ArrayBounds.cpp src/Register.cpp)
+add_llvm_library(ArrayBoundsPass MODULE src/ArrayBounds.cpp src/Register.cpp src/StraightLineRanges.cpp)
 target_compile_features(ArrayBoundsPass PRIVATE cxx_std_17)
+
+# Shared interval domain used by the straight-line analysis.
+add_library(IntervalDomain STATIC src/Interval.cpp)
+target_include_directories(IntervalDomain PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_features(IntervalDomain PUBLIC cxx_std_17)
+set_target_properties(IntervalDomain PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+target_link_libraries(ArrayBoundsPass PRIVATE IntervalDomain)
+
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(interval_domain_test tests/interval_domain_test.cpp)
+  target_link_libraries(interval_domain_test PRIVATE IntervalDomain)
+  add_test(NAME interval_domain COMMAND interval_domain_test)
+endif()

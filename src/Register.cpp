@@ -1,4 +1,5 @@
 #include "ArrayBounds.h"
+#include "StraightLineRanges.h"
 #include "llvm/Passes/PassBuilder.h"
 #include "llvm/Passes/PassPlugin.h"
 using namespace llvm;
@@ -19,6 +20,15 @@ extern "C" LLVM_ATTRIBUTE_WEAK PassPluginLibraryInfo llvmGetPassPluginInfo() {
   return {LLVM_PLUGIN_API_VERSION,"ArrayBounds","0.1",[](PassBuilder &PB) {
     PB.registerPipelineParsingCallback([](StringRef name, ModulePassManager &MPM,
         ArrayRef<PassBuilder::PipelineElement>) {
+      if (name == "interval-ranges") {
+        MPM.addPass(createModuleToFunctionPassAdaptor(interval::StraightLineRangesPass()));
+        return true;
+      }
+      if (name == "signed-add-overflow") {
+        MPM.addPass(createModuleToFunctionPassAdaptor(
+            interval::StraightLineRangesPass(interval::ReportMode::SignedAddition)));
+        return true;
+      }
       if(name!="array-bounds") return false;
       MPM.addPass(createModuleToFunctionPassAdaptor(ArrayBoundsPass())); return true;
     });
