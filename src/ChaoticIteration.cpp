@@ -91,6 +91,10 @@ Memory *join(Memory *Mem1, Memory *Mem2) {
   return Result;
 }
 
+static bool isBlockEntry(Instruction *Inst) {
+  return Inst == &Inst->getParent()->front();
+}
+
 void DivZeroAnalysis::flowIn(Instruction *Inst, Memory *InMem) {
   /**
    * TODO: Write your code to implement flowIn.
@@ -99,6 +103,18 @@ void DivZeroAnalysis::flowIn(Instruction *Inst, Memory *InMem) {
    *   + Get the Out Memory of Pred using OutMap.
    *   + Join the Out Memory with InMem.
    */
+  if (isBlockEntry(Inst)) {
+    errs() << "CFG entry: ";
+    Inst->getParent()->printAsOperand(errs(), false);
+    errs() << "\n";
+
+    for (auto *Pred : getPredecessors(Inst)) {
+      errs() << "  predecessor: ";
+      Pred->getParent()->printAsOperand(errs(), false);
+      errs() << "\n";
+    }
+  }
+  
   for (auto *Pred : getPredecessors(Inst)) {
     Memory *Joined = join(InMem, OutMap[Pred]);
     for (auto &Entry : *InMem) {
