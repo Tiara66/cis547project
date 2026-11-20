@@ -1,0 +1,262 @@
+CFG entry: %if.end4
+  predecessor: %if.end
+  predecessor: %if.then
+CFG entry: %if.end
+  predecessor: %if.else3
+  predecessor: %if.then2
+CFG entry: %if.else3
+  predecessor: %if.else
+CFG entry: %if.end
+  predecessor: %if.else3
+  predecessor: %if.then2
+CFG entry: %if.end4
+  predecessor: %if.end
+  predecessor: %if.then
+CFG entry: %if.then2
+  predecessor: %if.else
+CFG entry: %if.end
+  predecessor: %if.else3
+  predecessor: %if.then2
+CFG entry: %if.end4
+  predecessor: %if.end
+  predecessor: %if.then
+CFG entry: %if.else
+  predecessor: %entry
+CFG entry: %if.else3
+  predecessor: %if.else
+CFG entry: %if.end
+  predecessor: %if.else3
+  predecessor: %if.then2
+CFG entry: %if.end4
+  predecessor: %if.end
+  predecessor: %if.then
+CFG entry: %if.then2
+  predecessor: %if.else
+CFG entry: %if.end
+  predecessor: %if.else3
+  predecessor: %if.then2
+CFG entry: %if.then
+  predecessor: %entry
+CFG entry: %if.else
+  predecessor: %entry
+CFG entry: %if.else3
+  predecessor: %if.else
+CFG entry: %if.end
+  predecessor: %if.else3
+  predecessor: %if.then2
+CFG entry: %if.end4
+  predecessor: %if.end
+  predecessor: %if.then
+CFG entry: %if.then2
+  predecessor: %if.else
+CFG entry: %if.end
+  predecessor: %if.else3
+  predecessor: %if.then2
+CFG entry: %if.then
+  predecessor: %entry
+CFG entry: %if.end4
+  predecessor: %if.end
+  predecessor: %if.then
+CFG entry: %entry
+CFG entry: %if.else
+  predecessor: %entry
+CFG entry: %if.else3
+  predecessor: %if.else
+CFG entry: %if.end
+  predecessor: %if.else3
+  predecessor: %if.then2
+CFG entry: %if.end4
+  predecessor: %if.end
+  predecessor: %if.then
+CFG entry: %if.then2
+  predecessor: %if.else
+CFG entry: %if.end
+  predecessor: %if.else3
+  predecessor: %if.then2
+CFG entry: %if.then
+  predecessor: %entry
+CFG entry: %if.end4
+  predecessor: %if.end
+  predecessor: %if.then
+Dataflow Analysis Results:
+Instruction:   %call = call i32 @getchar()
+In set: 
+
+Out set: 
+    [ %call    |-> MaybeZero ]
+
+Instruction:   %cmp = icmp sgt i32 %call, 0
+In set: 
+    [ %call    |-> MaybeZero ]
+Out set: 
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+
+Instruction:   br i1 %cmp, label %if.then, label %if.else
+In set: 
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+Out set: 
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+
+Instruction:   br label %if.end4
+In set: 
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+Out set: 
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+
+Instruction:   %cmp1 = icmp eq i32 %call, 0
+In set: 
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+Out set: 
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %cmp1    |-> MaybeZero ]
+
+Instruction:   br i1 %cmp1, label %if.then2, label %if.else3
+In set: 
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %cmp1    |-> MaybeZero ]
+Out set: 
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %cmp1    |-> MaybeZero ]
+
+Instruction:   %sub = sub i32 2, 2
+In set: 
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %cmp1    |-> MaybeZero ]
+Out set: 
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %cmp1    |-> MaybeZero ]
+    [ %sub     |-> MaybeZero ]
+
+Instruction:   br label %if.end
+In set: 
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %cmp1    |-> MaybeZero ]
+    [ %sub     |-> MaybeZero ]
+Out set: 
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %cmp1    |-> MaybeZero ]
+    [ %sub     |-> MaybeZero ]
+
+Instruction:   %add = add i32 -2, 2
+In set: 
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %cmp1    |-> MaybeZero ]
+Out set: 
+    [ %add     |-> MaybeZero ]
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %cmp1    |-> MaybeZero ]
+
+Instruction:   br label %if.end
+In set: 
+    [ %add     |-> MaybeZero ]
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %cmp1    |-> MaybeZero ]
+Out set: 
+    [ %add     |-> MaybeZero ]
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %cmp1    |-> MaybeZero ]
+
+Instruction:   %b.0 = phi i32 [ %sub, %if.then2 ], [ %add, %if.else3 ]
+In set: 
+    [ %add     |-> MaybeZero ]
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %cmp1    |-> MaybeZero ]
+    [ %sub     |-> MaybeZero ]
+Out set: 
+    [ %add     |-> MaybeZero ]
+    [ %b.0     |-> MaybeZero ]
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %cmp1    |-> MaybeZero ]
+    [ %sub     |-> MaybeZero ]
+
+Instruction:   br label %if.end4
+In set: 
+    [ %add     |-> MaybeZero ]
+    [ %b.0     |-> MaybeZero ]
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %cmp1    |-> MaybeZero ]
+    [ %sub     |-> MaybeZero ]
+Out set: 
+    [ %add     |-> MaybeZero ]
+    [ %b.0     |-> MaybeZero ]
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %cmp1    |-> MaybeZero ]
+    [ %sub     |-> MaybeZero ]
+
+Instruction:   %b.1 = phi i32 [ 0, %if.then ], [ %b.0, %if.end ]
+In set: 
+    [ %add     |-> MaybeZero ]
+    [ %b.0     |-> MaybeZero ]
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %cmp1    |-> MaybeZero ]
+    [ %sub     |-> MaybeZero ]
+Out set: 
+    [ %add     |-> MaybeZero ]
+    [ %b.0     |-> MaybeZero ]
+    [ %b.1     |-> MaybeZero ]
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %cmp1    |-> MaybeZero ]
+    [ %sub     |-> MaybeZero ]
+
+Instruction:   %div = udiv i32 10, %b.1
+In set: 
+    [ %add     |-> MaybeZero ]
+    [ %b.0     |-> MaybeZero ]
+    [ %b.1     |-> MaybeZero ]
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %cmp1    |-> MaybeZero ]
+    [ %sub     |-> MaybeZero ]
+Out set: 
+    [ %add     |-> MaybeZero ]
+    [ %b.0     |-> MaybeZero ]
+    [ %b.1     |-> MaybeZero ]
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %cmp1    |-> MaybeZero ]
+    [ %div     |-> Uninit    ]
+    [ %sub     |-> MaybeZero ]
+
+Instruction:   ret void
+In set: 
+    [ %add     |-> MaybeZero ]
+    [ %b.0     |-> MaybeZero ]
+    [ %b.1     |-> MaybeZero ]
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %cmp1    |-> MaybeZero ]
+    [ %div     |-> Uninit    ]
+    [ %sub     |-> MaybeZero ]
+Out set: 
+    [ %add     |-> MaybeZero ]
+    [ %b.0     |-> MaybeZero ]
+    [ %b.1     |-> MaybeZero ]
+    [ %call    |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %cmp1    |-> MaybeZero ]
+    [ %div     |-> Uninit    ]
+    [ %sub     |-> MaybeZero ]
+

@@ -1,19 +1,55 @@
 #!/usr/bin/env python3
-"""Execute hand-written labels under ASan/UBSan; preserve evidence logs."""
-import argparse, json, pathlib, subprocess
-ap=argparse.ArgumentParser(); ap.add_argument('--clang',default='clang-14'); ap.add_argument('--output',default='results/witnesses'); args=ap.parse_args()
-root=pathlib.Path(__file__).resolve().parents[1]; out=pathlib.Path(args.output).resolve(); out.mkdir(parents=True,exist_ok=True)
-harness=out/'main.c'; harness.write_text('int example(int); int main(void) { (void)example(1); return 0; }\n')
-results=[]
-for case in json.loads((root/'tests/manifest.json').read_text()):
-    if not case.get('supported',True): continue
-    exe=out/pathlib.Path(case['file']).stem
-    subprocess.run([args.clang,'-g','-O0','-fsanitize=address,undefined','-fno-sanitize-recover=all',str(root/'tests'/case['file']),str(harness),'-o',str(exe)],check=True,capture_output=True)
-    run=subprocess.run([str(exe)],capture_output=True,text=True)
-    (out/(exe.name+'.log')).write_text(run.stdout+run.stderr)
-    detected=run.returncode!=0 and ('runtime error:' in run.stderr or 'ERROR: AddressSanitizer' in run.stderr)
-    assert detected==bool(case['bug_lines']), (case,run.returncode,run.stderr)
-    assert case['bug_lines'] or run.returncode==0, (case,run.stderr)
-    results.append({'file':case['file'],'bug_witness':detected,'returncode':run.returncode})
-(out/'summary.json').write_text(json.dumps(results,indent=2)+'\n')
-print(f'Validated {len(results)} labeled cases with ASan/UBSan')
+"""Check concrete test witnesses, including diagnostic source locations."""
+import argparse
+import json
+import pathlib
+import subprocess
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--clang', default='clang-14')
+    parser.add_argument('--output', default='results/witnesses')
+    parser.add_argument('--manifest')
+    parser.add_argument('--timeout', type=float, default=10)
+    args = parser.parse_args()
+    root = pathlib.Path(__file__).resolve().parents[1]
+    manifest = pathlib.Path(args.manifest).resolve() if args.manifest else root/'tests/arrays/manifest.json'
+    out = pathlib.Path(args.output).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    results = []
+    types = {'int', 'unsigned int', 'long long', 'unsigned long long', 'unsigned char', 'signed char'}
+    for case in json.loads(manifest.read_text()):
+        if not case.get('supported', True) or pathlib.Path(case['file']).suffix != '.c':
+            continue
+        src = manifest.parent / case['file']
+        exe = out / src.stem
+        ret, param = case.get('return_type', 'int'), case.get('parameter_type', 'int')
+        if ret not in types or param not in types:
+            raise ValueError('Unsupported witness prototype')
+        value = int(case.get('witness_input', 1))
+        harness = out / (src.stem + '.main.c')
+        harness.write_text(f'{ret} example({param}); int main(void) {{ (void)example({value}); return 0; }}\n')
+        compile_cmd = [args.clang, '-g', '-O0', '-fsanitize=address,undefined',
+                       '-fno-sanitize-recover=all', str(src), str(harness), '-o', str(exe)]
+        compiled = subprocess.run(compile_cmd, capture_output=True, text=True, timeout=args.timeout)
+        (out / (src.stem + '.compile.stderr')).write_text(compiled.stderr)
+        if compiled.returncode:
+            raise RuntimeError(f'Witness compilation failed: {compiled.stderr}')
+        run = subprocess.run([str(exe)], capture_output=True, text=True, timeout=args.timeout)
+        (out / (src.stem + '.log')).write_text(run.stdout + run.stderr)
+        detected = run.returncode != 0 and ('runtime error:' in run.stderr or 'ERROR: AddressSanitizer' in run.stderr)
+        sites = case.get('bug_sites', [dict(file=src.name, line=line) for line in case['bug_lines']])
+        location_matched = any(f"{pathlib.Path(s['file']).name}:{s['line']}:" in run.stderr for s in sites)
+        passed = detected and location_matched if sites else run.returncode == 0 and not detected
+        results.append(dict(file=case['file'], witness_input=value, bug_witness=detected,
+                            location_matched=location_matched, returncode=run.returncode, passed=passed))
+        if not passed:
+            (out/'summary.json').write_text(json.dumps(results, indent=2) + '\n')
+            raise RuntimeError(f'Witness does not match label: {src}\n{run.stderr}')
+    (out/'summary.json').write_text(json.dumps(results, indent=2) + '\n')
+    print(f'Validated {len(results)} labeled cases with ASan/UBSan')
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,49 @@
+CFG entry: %if.end
+  predecessor: %if.then
+  predecessor: %entry
+CFG entry: %if.then
+  predecessor: %entry
+CFG entry: %entry
+CFG entry: %if.end
+  predecessor: %if.then
+  predecessor: %entry
+CFG entry: %if.then
+  predecessor: %entry
+CFG entry: %if.end
+  predecessor: %if.then
+  predecessor: %entry
+Dataflow Analysis Results:
+Instruction:   %cmp = icmp ne i32 0, 0
+In set: 
+
+Out set: 
+    [ %cmp     |-> Zero      ]
+
+Instruction:   br i1 %cmp, label %if.then, label %if.end
+In set: 
+    [ %cmp     |-> Zero      ]
+Out set: 
+    [ %cmp     |-> Zero      ]
+
+Instruction:   %div = sdiv i32 1, 0
+In set: 
+    [ %cmp     |-> Zero      ]
+Out set: 
+    [ %cmp     |-> Zero      ]
+    [ %div     |-> Uninit    ]
+
+Instruction:   br label %if.end
+In set: 
+    [ %cmp     |-> Zero      ]
+    [ %div     |-> Uninit    ]
+Out set: 
+    [ %cmp     |-> Zero      ]
+    [ %div     |-> Uninit    ]
+
+Instruction:   ret i32 0
+In set: 
+    [ %cmp     |-> Zero      ]
+    [ %div     |-> Uninit    ]
+Out set: 
+    [ %cmp     |-> Zero      ]
+

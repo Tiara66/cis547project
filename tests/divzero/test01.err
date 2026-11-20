@@ -1,3 +1,25 @@
+CFG entry: %if.end
+  predecessor: %if.then
+  predecessor: %entry
+CFG entry: %if.then
+  predecessor: %entry
+CFG entry: %if.end
+  predecessor: %if.then
+  predecessor: %entry
+CFG entry: %if.then
+  predecessor: %entry
+CFG entry: %if.end
+  predecessor: %if.then
+  predecessor: %entry
+CFG entry: %entry
+CFG entry: %if.end
+  predecessor: %if.then
+  predecessor: %entry
+CFG entry: %if.then
+  predecessor: %entry
+CFG entry: %if.end
+  predecessor: %if.then
+  predecessor: %entry
 Dataflow Analysis Results:
 Instruction:   %add = add nsw i32 0, 1
 In set: 

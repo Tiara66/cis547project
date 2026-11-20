@@ -1,0 +1,407 @@
+[
+  {
+    "file": "upper_read_bug.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [
+      4
+    ],
+    "supported": true,
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "definite"
+      }
+    ]
+  },
+  {
+    "file": "upper_read_safe.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "supported": true,
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "safe"
+      }
+    ]
+  },
+  {
+    "file": "negative_read_bug.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [
+      4
+    ],
+    "supported": true,
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "definite"
+      }
+    ]
+  },
+  {
+    "file": "negative_read_safe.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "supported": true,
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "safe"
+      }
+    ]
+  },
+  {
+    "file": "upper_write_bug.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [
+      4
+    ],
+    "supported": true,
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "definite"
+      }
+    ]
+  },
+  {
+    "file": "upper_write_safe.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "supported": true,
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "safe"
+      }
+    ]
+  },
+  {
+    "file": "negative_write_bug.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [
+      4
+    ],
+    "supported": true,
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "definite"
+      }
+    ]
+  },
+  {
+    "file": "negative_write_safe.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "supported": true,
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "safe"
+      }
+    ]
+  },
+  {
+    "file": "byte_array_bug.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [
+      4
+    ],
+    "supported": true,
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "definite"
+      }
+    ]
+  },
+  {
+    "file": "byte_array_safe.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "supported": true,
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "safe"
+      }
+    ]
+  },
+  {
+    "file": "wide_array_bug.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [
+      4
+    ],
+    "supported": true,
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "definite"
+      }
+    ]
+  },
+  {
+    "file": "wide_array_safe.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "supported": true,
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "safe"
+      }
+    ]
+  },
+  {
+    "file": "pointer_offset_bug.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [
+      4
+    ],
+    "supported": true,
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "definite"
+      }
+    ]
+  },
+  {
+    "file": "pointer_offset_safe.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "supported": true,
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "safe"
+      }
+    ]
+  },
+  {
+    "file": "nested_bug.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [
+      4
+    ],
+    "supported": true,
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "definite"
+      }
+    ]
+  },
+  {
+    "file": "nested_safe.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "supported": true,
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "safe"
+      }
+    ]
+  },
+  {
+    "file": "branch_bug.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [
+      4
+    ],
+    "supported": true,
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "definite"
+      }
+    ]
+  },
+  {
+    "file": "branch_safe.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "supported": true,
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "safe"
+      }
+    ]
+  },
+  {
+    "file": "loop_bug.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [
+      4
+    ],
+    "supported": true,
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "definite"
+      }
+    ]
+  },
+  {
+    "file": "loop_safe.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "supported": true,
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "safe"
+      }
+    ]
+  },
+  {
+    "file": "unknown_index.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "supported": false,
+    "report_checks": [
+      {
+        "line": 3,
+        "status": "possible"
+      }
+    ]
+  },
+  {
+    "file": "pointer_parameter.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "supported": false,
+    "report_checks": [
+      {
+        "line": 2,
+        "status": "unsupported",
+        "access_bytes": 4
+      }
+    ]
+  },
+  {
+    "file": "range_read_bug.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [
+      6
+    ],
+    "supported": true,
+    "parameter_type": "unsigned char",
+    "witness_input": 255,
+    "report_checks": [
+      {
+        "line": 6,
+        "status": "definite"
+      }
+    ]
+  },
+  {
+    "file": "range_read_safe.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "supported": true,
+    "parameter_type": "unsigned char",
+    "witness_input": 255,
+    "report_checks": [
+      {
+        "line": 6,
+        "status": "safe"
+      }
+    ]
+  },
+  {
+    "file": "range_write_bug.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [
+      6
+    ],
+    "supported": true,
+    "parameter_type": "unsigned char",
+    "witness_input": 255,
+    "report_checks": [
+      {
+        "line": 6,
+        "status": "possible"
+      }
+    ]
+  },
+  {
+    "file": "range_write_safe.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "supported": true,
+    "parameter_type": "unsigned char",
+    "witness_input": 255,
+    "report_checks": [
+      {
+        "line": 6,
+        "status": "safe"
+      }
+    ]
+  },
+  {
+    "file": "signed_index_bug.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [
+      6
+    ],
+    "supported": true,
+    "parameter_type": "signed char",
+    "witness_input": -128,
+    "report_checks": [
+      {
+        "line": 6,
+        "status": "possible"
+      }
+    ]
+  },
+  {
+    "file": "signed_index_safe.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "supported": true,
+    "parameter_type": "signed char",
+    "witness_input": -128,
+    "report_checks": [
+      {
+        "line": 6,
+        "status": "safe"
+      }
+    ]
+  },
+  {
+    "file": "cross_block_bug.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [
+      7
+    ],
+    "supported": true,
+    "parameter_type": "unsigned char",
+    "witness_input": 255,
+    "report_checks": [
+      {
+        "line": 7,
+        "status": "possible"
+      }
+    ]
+  },
+  {
+    "file": "cross_block_safe.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "supported": true,
+    "parameter_type": "unsigned char",
+    "witness_input": 255,
+    "report_checks": [
+      {
+        "line": 7,
+        "status": "safe"
+      }
+    ]
+  }
+]
