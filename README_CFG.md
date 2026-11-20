@@ -135,8 +135,8 @@ At the end of `entry`, the abstract state contains `%x -> [8,8]`. At the beginni
 | `src/IntervalTransfer.cpp` | Houses the arithmetic/cast logic extracted from Yini's straight-line analyzer and the common instruction dispatcher |
 | `include/Interval.h`, `src/Interval.cpp` | Yini's interval domain, reused without a separate interval implementation |
 | `include/StraightLineRanges.h`, `src/StraightLineRanges.cpp` | Yini's original straight-line pass, refactored to use the shared transfer functions |
-| `tests/cfg_state_test.cpp` | Abstract-state join unit test |
-| `tests/cfg_worklist_test.cpp` | CFG reachability and two-block interval-propagation tests |
+| `tests/cfg/cfg_state_test.cpp` | Abstract-state join unit test |
+| `tests/cfg/cfg_worklist_test.cpp` | CFG reachability and two-block interval-propagation tests |
 | `CMakeLists.txt` | Builds the interval libraries, test targets, and existing Lab 6 pass |
 
 The original Lab 6 `ChaoticIteration.cpp` provided the conceptual basis for predecessor/successor traversal, IN/OUT state maps, iterative worklist scheduling, and fixed-point checking. The new component uses `interval::Interval` instead of the older zero/nonzero `Domain` and separates block reachability from abstract values.

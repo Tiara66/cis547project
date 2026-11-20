@@ -51,11 +51,11 @@ void checkFunction(Function &F, RangeQuery query, Reachable reachable) {
     std::set<const Value *> seen;
     auto P = resolve(ptr, &I, DL, query, seen);
     std::string status="unsupported", reason="unresolved pointer target";
-    uint64_t size=0, width=0;
+    auto accessSize = DL.getTypeStoreSize(type);
+    uint64_t size=0, width=accessSize.isScalable() ? 0 : accessSize.getFixedValue();
     if (P.object) {
       auto *count = dyn_cast<ConstantInt>(P.object->getArraySize());
       auto objectSize = DL.getTypeAllocSize(P.object->getAllocatedType());
-      auto accessSize = DL.getTypeStoreSize(type);
       if (!count || count->getValue().getActiveBits()>63 || objectSize.isScalable() || accessSize.isScalable())
         reason="dynamic or scalable allocation/access";
       else if ((__int128)objectSize.getFixedValue()*count->getZExtValue()>INT64_MAX)

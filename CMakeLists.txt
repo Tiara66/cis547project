@@ -97,6 +97,8 @@ target_link_libraries(IntervalTransfer PUBLIC
 
 add_llvm_library(ArrayBoundsPass MODULE
   src/ArrayBounds.cpp
+  src/ArrayRangeAdapter.cpp
+  src/IntervalCFG.cpp
   src/Register.cpp
   src/StraightLineRanges.cpp
 )
@@ -117,7 +119,7 @@ if(BUILD_TESTING)
 
   # Yini's interval domain test
   add_executable(interval_domain_test
-    tests/interval_domain_test.cpp
+    tests/interval/interval_domain_test.cpp
   )
 
   target_compile_features(interval_domain_test PRIVATE cxx_std_17)
@@ -130,7 +132,7 @@ if(BUILD_TESTING)
 
   # Liulu's CFG state test
   add_executable(cfg_state_test
-    tests/cfg_state_test.cpp
+    tests/cfg/cfg_state_test.cpp
     src/IntervalCFG.cpp
   )
 
@@ -146,7 +148,7 @@ if(BUILD_TESTING)
 
   # Liulu's CFG worklist test
   add_executable(cfg_worklist_test
-    tests/cfg_worklist_test.cpp
+    tests/cfg/cfg_worklist_test.cpp
     src/IntervalCFG.cpp
   )
 

@@ -2,23 +2,15 @@
 
 ## Implemented behavior
 
-The checker finds memory accesses that may extend beyond a fixed-size stack object.
-It reads LLVM IR and:
+The checker uses LLVM allocation sizes, GEP/bitcast offsets and access widths to
+check loads and stores against fixed-size stack-object boundaries. Results are
+reported as JSON with source locations.
 
-1. Recovers object sizes from `alloca` instructions.
-2. Follows directly resolvable GEP and bitcast pointer chains to calculate byte offsets.
-3. Uses LLVM `DataLayout` for element sizes, layout and access widths.
-4. Checks actual `load` and `store` instructions against the object's boundaries.
-5. Reports the source file, line, column, bug class and access status as JSON.
-
-For example, with 4-byte integers, `int a[4]` occupies 16 bytes. Reading `a[3]`
-starts at byte 12 and reads 4 bytes, so it fits. Reading `a[4]` starts at byte 16
-and extends past the object. Pointer offsets are accumulated: if `p = a + 2`,
-then `p[2]` refers to `a[4]`.
-
-The checker accepts an interval query for variable offsets and a reachability query
-through `include/ArrayBounds.h`. The current registered pass supplies constant
-ranges only; unknown variable offsets are handled conservatively.
+For acyclic functions, `ArrayRangeAdapter` connects the existing shared interval
+analysis to access-point range queries and skips structurally unreachable blocks.
+Functions with cycles fall back to constant-only checking until widening is available.
+Branch refinement and PHI evaluation are not supported. `array-bounds-constants`
+provides the constant-only baseline for comparison.
 
 ## Report statuses
 
@@ -39,6 +31,26 @@ Only `possible` and `definite` count as alerts. `safe` and `unsupported` records
 are also printed for inspection. `unsupported` does not mean safe. A GEP that
 only computes an address does not itself produce an access report.
 
+## Test directories
+
+All test inputs are under `tests/`, grouped by purpose:
+
+```text
+tests/
+├── arrays/       # 28 labeled C cases, two diagnostics and their manifest
+│   └── ir/       # Array integration IR and report expectations
+├── signed_add/   # 10 signed-addition overflow cases and their manifest
+├── real/         # SQLite function extracts, harnesses and source attribution
+├── cfg/          # Shared CFG component tests
+│   └── samples/  # CFG example C/IR inputs
+├── interval/     # Shared interval-domain test and straight-line IR example
+└── divzero/      # Original Lab 6 divide-by-zero tests and Makefile
+```
+
+The default evaluation and witness commands use `tests/arrays/manifest.json`.
+The other groups use their explicit commands below. Original divide-by-zero tests
+can be run with `make -C tests/divzero` after building `DivZeroPass`.
+
 ## Build and test commands
 
 Run these commands from `/project` in the project container.
@@ -56,15 +68,15 @@ This is the LLVM plugin used by the following tests.
 ### Run all labeled analysis cases
 
 ```sh
-python3 scripts/evaluate.py --plugin build/ArrayBoundsPass.so
+python3 scripts/evaluate.py --plugin build/ArrayBoundsPass.so --verify-reports
 ```
 
-Expected metric output for the current 20 labeled cases:
+Expected metric output for the current 28 labeled cases:
 
 ```json
 {
   "array_bounds": {
-    "tp": 10,
+    "tp": 14,
     "fp": 0,
     "fn": 0,
     "precision": 1.0,
@@ -74,14 +86,16 @@ Expected metric output for the current 20 labeled cases:
 }
 ```
 
-The checker should find all 10 labeled bugs without warning on the 10 safe
-counterparts. Clang may also print array-bounds warnings while compiling the
-intentionally buggy cases; those warnings are not counted as checker alerts.
+The checker should find all 14 labeled bugs without warning on the 14 safe
+counterparts. Clang diagnostics are saved as `<case>.compile.stderr`; those warnings are not
+counted as checker alerts.
 These scores describe this small suite, not accuracy on arbitrary C programs.
 
 The script compiles each C file, runs the checker and matches alerts by
-`(source basename, line, bug_class)`. Multiple alerts at the same site count once.
-`tests/manifest.json` supplies the expected bug locations; update its line numbers
+`(case, source basename, line, bug_class)`. Multiple alerts at the same site
+within a case count once. Case identity prevents an alert in a safe harness from
+being matched against a buggy harness that includes the same upstream source line.
+`tests/arrays/manifest.json` supplies the expected bug locations; update its line numbers
 if a test's access moves. Unexpected unsupported accesses in labeled cases fail
 the evaluation instead of silently being counted as safe.
 
@@ -102,19 +116,20 @@ python3 scripts/validate_witnesses.py
 Expected output:
 
 ```text
-Validated 20 labeled cases with ASan/UBSan
+Validated 28 labeled cases with ASan/UBSan
 ```
 
 This compiles and actually executes each labeled case with AddressSanitizer and
-UndefinedBehaviorSanitizer. A generated entry point calls `example(1)`, taking the
-conditional-access branch. Each buggy case must trigger a sanitizer diagnostic;
-each safe case must exit successfully. This checks concrete test executions,
+UndefinedBehaviorSanitizer. A generated entry point uses the prototype and witness input in the manifest
+(default `int example(int)` and input 1). For variable-index boundaries, inputs
+such as 255 or -128 reach the labeled bug. Each buggy case must produce a sanitizer
+diagnostic at a labeled source location; each safe case must exit successfully. This checks concrete test executions,
 not all possible inputs.
 
 ### Inspect a single case
 
 ```sh
-clang-14 -g -O0 -Xclang -disable-O0-optnone -S -emit-llvm tests/upper_read_bug.c -o /tmp/case.ll
+clang-14 -g -O0 -Xclang -disable-O0-optnone -S -emit-llvm tests/arrays/upper_read_bug.c -o /tmp/case.ll
 opt-14 -load-pass-plugin=build/ArrayBoundsPass.so '-passes=function(mem2reg),array-bounds' -disable-output /tmp/case.ll
 ```
 
@@ -134,19 +149,22 @@ Expected: the report for the array read at line 4 contains these fields
 ```
 
 The read starts at the end of the 16-byte object and tries to read four more bytes.
-Running the same commands with `tests/upper_read_safe.c` should report `safe` for
+Running the same commands with `tests/arrays/upper_read_safe.c` should report `safe` for
 the line-4 read, with both offsets equal to 12. Additional records may describe
 other modeled accesses in the function.
 
 `-g` preserves source locations. `-O0` avoids normal optimization, which can remove
 undefined accesses. `mem2reg` exposes eligible scalar values but does not calculate
-intervals. The pass reports results without modifying the IR.
+intervals. The pass reports results without modifying the IR. It also emits `analysis_stats`
+records with the engine mode, reachable-block count, cached instruction-state count
+and an unavailable (`null`) convergence-iteration count.
 
 ## What each C test checks
 
 Each row below represents two files: `<name>_bug.c` and `<name>_safe.c`.
-The array access marked `CHECK` is at line 4. Its expected checker status is
-`definite` in the buggy file and `safe` in the safe file.
+In the original ten pairs, the access marked `CHECK` is at line 4: expected status
+`definite` in the buggy file and `safe` in the safe file. New variable-index cases
+have their own line numbers and expected statuses in the manifest.
 
 | Name | Problem being tested | Buggy access | Safe access |
 | --- | --- | --- | --- |
@@ -161,18 +179,136 @@ The array access marked `CHECK` is at line 4. Its expected checker status is
 | `branch` | Finding an access inside `if (flag)` | Read `a[4]` when the branch executes | Read `a[3]` |
 | `loop` | Finding an access inside a loop body | Write `a[4] = i` | Write `a[3] = i` |
 
-The branch and loop tests use constant array indices. They test access checking
+Four additional pairs exercise inferred variable ranges, not direct constant GEPs:
+
+| Name | Buggy case | Safe case | Expected bug status |
+| --- | --- | --- | --- |
+| `range_read` | Unsigned-byte input + 256 indexes a 256-byte array | Input alone is in `[0,255]` | `definite` |
+| `range_write` | Input + 1 may reach index 256 | Input alone stays within 256 bytes | `possible` |
+| `signed_index` | Signed-byte input + 127 may reach -1 | Adding 128 gives `[0,255]` | `possible` |
+| `cross_block` | Input * 2 + 1 may reach 511 in a 511-byte array | Input * 2 is in `[0,510]` | `possible` |
+
+These use parameter type ranges, supported casts/arithmetic, and cross-block
+propagation. They do not rely on an `if` condition being refined.
+
+The original branch and loop tests use constant array indices. They test access checking
 inside those constructs, not branch refinement, widening or narrowing.
 
 Two additional diagnostic cases are analyzed but excluded from precision/recall:
 
 | File | Purpose | Expected status |
 | --- | --- | --- |
-| `unknown_index.c` | The object `a[4]` is known, but parameter `i` has no known range for `a[i]`. | `possible`, with reason `unknown offset` |
+| `unknown_index.c` | The object `a[4]` is known, but parameter `i` has no useful index restriction for `a[i]`. | `possible`; supported casts may infer the full signed type range |
 | `pointer_parameter.c` | Parameter `p` has no recoverable allocation size for `p[0]`. | `unsupported`, with reason `unresolved pointer target` |
 
 Their manifest entries use `supported: false` to exclude them from scored cases;
 this is an evaluation label, not a claim that both produce an `unsupported` status.
+
+## Integration regression tests
+
+```sh
+python3 scripts/evaluate.py --plugin build/ArrayBoundsPass.so --manifest tests/arrays/ir/array_integration_manifest.json --verify-reports --output results/ir
+```
+
+Expected: `{}` followed by `Report expectations: passed`. These IR-only tests
+are not included in C benchmark metrics. They preserve real instructions that
+Clang might otherwise fold into constants.
+
+| IR function | What is checked |
+| --- | --- |
+| `range_safe` | Unknown i8 input zero-extended to `[0,255]`, safe for 256 bytes |
+| `range_partial` | Same index range, possible violation for 128 bytes |
+| `cross_block` | A computed `[3,3]` index propagates into a successor block |
+| `unreachable_access` | No record for an access in a structurally unreachable block |
+| `one_past_pointer` | No record when a one-past pointer is formed but not dereferenced |
+| `wide_access` | An 8-byte read starting at byte 14 exceeds a 16-byte object |
+| `overflow_index` | An overflowing calculation does not become a proven-safe index |
+| `cycle_fallback` | A loop terminates analysis with `possible`; stats explicitly identify fallback |
+
+`--verify-reports` asserts expected statuses/fields and record counts, including
+unscored diagnostic cases. Without it, evaluation measures alerts but does not
+assert every detailed report. It does not assert the precision/recall score itself.
+
+## Signed-addition evaluation
+
+```sh
+python3 scripts/evaluate.py --plugin build/ArrayBoundsPass.so --manifest tests/signed_add/manifest.json --pipeline 'function(mem2reg),signed-add-overflow' --output results/signed-add
+python3 scripts/validate_witnesses.py --manifest tests/signed_add/manifest.json --output results/signed-add/witnesses
+```
+
+Expected: `signed_add_overflow` has TP=5, FP=0, FN=0, P/R/F1=1.0; sanitizer validation
+reports 10 labeled cases. This reuses the existing signed-addition checker and
+extends evaluation; it does not add subtraction/multiplication overflow checking.
+
+| Pair | Boundary being tested |
+| --- | --- |
+| `add_upper` | `INT_MAX + 1` versus `INT_MAX` |
+| `add_lower` | `INT_MIN - 1` versus `INT_MIN` |
+| `add_wide` | The 64-bit signed upper boundary |
+| `add_range` | An unsigned-byte input contributes `[0,510]`; witness input 255 reaches overflow |
+| `add_chain` | A prior addition produces the operand of a second checked addition |
+
+Witness metadata preserves the actual argument and return types (including
+`long long`), so harness declarations match the test definitions.
+
+## Two real-function case studies
+
+`tests/real/sqlite_bytes.h` contains SQLite 3.46.0's `sqlite3Get4byte` and
+`sqlite3Put4byte`, with the original portable bytewise logic preserved.
+`tests/real/SOURCE.json` records the upstream URL, exact downloaded source checksum,
+line numbers and adaptations. The code is public domain under its upstream disclaimer.
+
+The four harnesses pass either a valid 4-byte stack buffer or an intentionally
+short 3-byte buffer. Short buffers deliberately violate the functions' precondition:
+these are caller-misuse demonstrations, not discovered SQLite vulnerabilities.
+The functions use `always_inline` solely to expose stack-object identities to this
+intraprocedural checker. `#line` preserves upstream locations (`sqlite_util.c`).
+The native optimized memcpy/bswap branches and the full SQLite program are not evaluated.
+
+```sh
+python3 scripts/evaluate.py --plugin build/ArrayBoundsPass.so --manifest tests/real/manifest.json --verify-reports --output results/real
+python3 scripts/validate_witnesses.py --manifest tests/real/manifest.json --output results/real/witnesses
+```
+
+Expected: separate harness metrics TP=2, FP=0, FN=0; report expectations pass;
+sanitizer validation reports 4 cases. For reads, all four byte accesses share one
+upstream line and are matched at line/class granularity. These results are kept
+separate from synthetic C benchmark metrics.
+
+## Compare range integration
+
+Run each experiment with the individual commands in the sections above.
+Array results use `results/summary.json`; signed-addition, IR and real-function
+results use their respective output directories. Run the constant baseline with
+the command below and compare its summary against the integrated array results.
+
+Expected comparison on the 28 labeled array cases:
+
+| Mode | TP | FP | FN | Precision | Recall | F1 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Constant-only baseline | 14 | 4 | 0 | 0.7778 | 1.0 | 0.875 |
+| Shared interval integration | 14 | 0 | 0 | 1.0 | 1.0 | 1.0 |
+
+The four removed false alarms are safe variable-index cases. This is a comparison
+of range integration against the actual constant-only pass, not an ablation of
+narrowing or branch refinement. Those algorithms are not present yet, so their
+ablations cannot be claimed. Likewise, CFG convergence iteration counts remain
+JSON `null`; reachable-block and instruction-state counts are not iteration counts.
+
+To run only the baseline:
+
+```sh
+python3 scripts/evaluate.py --plugin build/ArrayBoundsPass.so --pipeline 'function(mem2reg),array-bounds-constants' --variant constants --output results/constants
+```
+
+The existing shared-domain/CFG tests remain available with:
+
+```sh
+ctest --test-dir build --output-on-failure
+```
+
+Expected: 3 tests pass. These are the existing component tests; accuracy is measured
+by the labeled benchmark commands above.
 
 ## Generated results
 
@@ -182,6 +318,7 @@ this is an evaluation label, not a claim that both produce an `unsupported` stat
 | `results/<case>.ll` | LLVM IR compiled from the C input |
 | `results/<case>.jsonl` | Checker reports, one JSON object per line |
 | `results/<case>.stderr` | Diagnostics from running `opt` |
+| `results/<case>.compile.stderr` | Clang warnings/errors |
 | `results/witnesses/summary.json` | Per-case sanitizer validation outcomes |
 | `results/witnesses/<case>.log` | Sanitizer execution diagnostics |
 
@@ -189,28 +326,25 @@ Scripts create these directories automatically. Re-running overwrites files at t
 same paths. Use `--output <directory>` to preserve a separate run. Generated results
 and build files are ignored by Git.
 
-## Implementation files and lab reuse
+## Implemented components
 
-| File | Implemented work |
+| Component | Responsibility |
 | --- | --- |
-| `include/ArrayBounds.h` | Offset-range and reachability query interfaces |
-| `src/ArrayBounds.cpp` | Stack-object recovery, GEP/bitcast offset tracking, full-width memory-access checks and source-location JSON reporting |
-| `src/Register.cpp` | Plugin registration and constant-only query adapter |
-| `scripts/evaluate.py` | Compilation, analyzer execution, label matching, metrics and timing |
-| `scripts/validate_witnesses.py` | Sanitizer execution and evidence collection |
-
-Instruction traversal and DebugLoc reporting follow Lab 2's
-`src/StaticAnalysisPass.cpp`. Plugin registration follows Lab 6's
-`src/DivZeroAnalysis.cpp`. Lab 7's load/store modeling was reviewed, but its
-zero/nonzero transfer implementation was not copied. GEP layout and type sizing
-reuse LLVM's `collectOffset` and `DataLayout` directly.
+| Array object modeling | Recovers fixed-size stack objects and tracks byte offsets through GEP and bitcast instructions. |
+| Bounds checking | Checks the full width of each load/store against object boundaries and classifies the access as safe, possible, definite or unsupported. |
+| Interval integration | Connects shared CFG/transfer results to access-point range queries, skips structurally unreachable blocks and uses constant-only fallback for cyclic functions. |
+| Pass registration | Exposes the integrated array checker and constant-only baseline through LLVM's pass interface, alongside the existing interval/overflow passes. |
+| Source-location reporting | Emits JSON records with the source location, access status, object size and available offset bounds. |
+| Evaluation automation | Compiles test inputs, runs the analyzer, verifies expected reports and calculates per-class precision, recall, F1 and analysis time. |
+| Sanitizer validation | Generates typed harnesses with specified inputs and checks runtime diagnostics against labeled bug locations. |
+| Test development | Adds variable-index cases, IR integration checks, a chained-addition pair and SQLite buffer-access harnesses. |
 
 ## Current coverage
 
 The checker models fixed-size stack objects, directly resolvable GEP/bitcast chains
-and ordinary load/store accesses, using signed 64-bit offset ranges. The array-bounds pass does not
-implement interval propagation, branch refinement, widening/narrowing or overflow
-checking. Unknown offsets in known objects produce conservative possible alerts.
+and ordinary load/store accesses, using signed 64-bit offset ranges. It reuses shared interval propagation for acyclic functions. It does not add
+PHI semantics, branch refinement, widening/narrowing or overflow-checker algorithms.
+Cyclic functions use a constant-only fallback until shared loop analysis is available. Unknown offsets in known objects produce conservative possible alerts.
 
 Heap/global objects, pointer targets selected through loads/PHIs/selects, VLAs,
 interprocedural memory effects and atomic RMW are not modeled. Memory intrinsics
@@ -225,8 +359,8 @@ outer object. Illegal pointer arithmetic before an access is not fully checked.
 
 `include/Interval.h` and `src/Interval.cpp` provide an LLVM-independent interval
 domain in namespace `interval`. CMake builds it as the `IntervalDomain` library.
-This foundation is not yet connected to the registered array-bounds pass;
-that pass still uses its existing constant-only query adapter.
+This foundation is now connected to the registered array-bounds pass through
+`ArrayRangeAdapter`, which reads shared CFG/transfer results for acyclic functions.
 
 An interval denotes a convex set of mathematical integers with inclusive bounds:
 
@@ -255,7 +389,7 @@ infinity. `[INT64_MIN, INT64_MAX]` is therefore bounded and is not top. Check
 The separate interval-ranges pass below performs signed arithmetic propagation. Widening/narrowing and CFG
 propagation are also not implemented by this module.
 
-For later integration with `bounds::RangeQuery`, a bounded interval can supply
+For integration with `bounds::RangeQuery`, a bounded interval supplies
 its two endpoints as `bounds::Range`. Top and one-sided unbounded intervals
 must conservatively produce `std::nullopt` with the current bounds interface.
 Unreachable states must be handled through the reachability predicate; do not
@@ -276,7 +410,7 @@ has no LLVM dependency, so its tests can also be built on their own with a C++17
 compiler:
 
 ```sh
-c++ -std=c++17 -Wall -Wextra -Werror -Iinclude src/Interval.cpp tests/interval_domain_test.cpp -o /tmp/interval_domain_test
+c++ -std=c++17 -Wall -Wextra -Werror -Iinclude src/Interval.cpp tests/interval/interval_domain_test.cpp -o /tmp/interval_domain_test
 /tmp/interval_domain_test
 ```
 
@@ -285,7 +419,7 @@ c++ -std=c++17 -Wall -Wextra -Werror -Iinclude src/Interval.cpp tests/interval_d
 Run the example from the repository root after building:
 
 ```sh
-opt-14 -load-pass-plugin=build/ArrayBoundsPass.so -passes=interval-ranges -disable-output tests/interval_straight_line.ll
+opt-14 -load-pass-plugin=build/ArrayBoundsPass.so -passes=interval-ranges -disable-output tests/interval/interval_straight_line.ll
 ```
 
 For C inputs use the existing Clang flags above and the pipeline
@@ -303,39 +437,3 @@ next instruction receives top. This is a value-range trace, independent of bug
 reporting and source signedness. It handles sign extension, zero extension and
 simple truncations. Other integer instructions produce top, including unmodeled
 loads. Multi-block functions produce a skip record.
-
-## Signed addition check-in demo
-
-Build the LLVM 14 plugin as above. From the repository root run:
-
-```sh
-python3 scripts/evaluate.py --plugin build/ArrayBoundsPass.so --pipeline 'function(mem2reg),signed-add-overflow' --manifest tests/signed_add/manifest.json --output results/signed_add
-cat results/signed_add/add_range_bug.jsonl
-```
-
-Clang emits debug locations and mem2reg promotes local scalar variables.
-The pass propagates operand intervals in a single block, computes the sum with
-128-bit endpoints, and compares both endpoints to the signed limits at the
-instruction's width. A range entirely inside is safe, one entirely above or
-below is definite, and a range crossing a limit is possible. The last two
-statuses count as alerts. After either, propagation resumes with top. JSON
-includes the source location, input ranges, mathematical bounds and reason.
-
-This prototype checks scalar LLVM `add nsw` of 1–64 bits, as emitted for
-ordinary signed C addition by the supplied Clang flags. The flag specifies
-a signed no-wrap contract in IR. It is not general source type recovery.
-Unflagged scalar adds (including normal unsigned wraparound) and widths above
-64 are reported as unsupported. Compile with debug info for source locations.
-The checker skips declarations and reports multi-block functions as unsupported.
-
-The eight labeled C programs form four buggy/safe pairs: the 32-bit upper
-limit, the 32-bit lower limit, the 64-bit upper limit and a propagated byte
-input. In the last pair, doubling a byte produces [0, 510]. Input 255 takes
-the buggy sum one past INT_MAX and the safe sum exactly to INT_MAX.
-In the three constant pairs the input is ignored. The evaluator matches
-alerts by file, line and class, and saves per-case analysis times (including
-opt startup) in summary.json. Scores describe these small cases only.
-
-For the TA demo, compare the two byte-input reports, then show a definite
-case and the suite metrics. The next integration milestone is to use ranges
-from CFG propagation and evaluate branches and loops.

@@ -1,0 +1,194 @@
+CFG entry: %for.end
+  predecessor: %for.cond
+CFG entry: %for.inc
+  predecessor: %for.body
+CFG entry: %for.body
+  predecessor: %for.cond
+CFG entry: %for.end
+  predecessor: %for.cond
+CFG entry: %for.body
+  predecessor: %for.cond
+CFG entry: %for.inc
+  predecessor: %for.body
+CFG entry: %for.end
+  predecessor: %for.cond
+CFG entry: %for.body
+  predecessor: %for.cond
+CFG entry: %for.inc
+  predecessor: %for.body
+CFG entry: %for.cond
+  predecessor: %for.inc
+  predecessor: %entry
+CFG entry: %for.end
+  predecessor: %for.cond
+CFG entry: %for.body
+  predecessor: %for.cond
+CFG entry: %for.inc
+  predecessor: %for.body
+CFG entry: %for.cond
+  predecessor: %for.inc
+  predecessor: %entry
+CFG entry: %for.end
+  predecessor: %for.cond
+CFG entry: %for.body
+  predecessor: %for.cond
+CFG entry: %for.inc
+  predecessor: %for.body
+CFG entry: %for.cond
+  predecessor: %for.inc
+  predecessor: %entry
+CFG entry: %for.end
+  predecessor: %for.cond
+CFG entry: %for.body
+  predecessor: %for.cond
+CFG entry: %entry
+Dataflow Analysis Results:
+Instruction:   br label %for.cond
+In set: 
+
+Out set: 
+
+
+Instruction:   %sum.0 = phi i32 [ 0, %entry ], [ %add, %for.inc ]
+In set: 
+    [ %add     |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %i.0     |-> MaybeZero ]
+    [ %inc     |-> MaybeZero ]
+    [ %sum.0   |-> MaybeZero ]
+Out set: 
+    [ %add     |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %i.0     |-> MaybeZero ]
+    [ %inc     |-> MaybeZero ]
+    [ %sum.0   |-> MaybeZero ]
+
+Instruction:   %i.0 = phi i32 [ 0, %entry ], [ %inc, %for.inc ]
+In set: 
+    [ %add     |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %i.0     |-> MaybeZero ]
+    [ %inc     |-> MaybeZero ]
+    [ %sum.0   |-> MaybeZero ]
+Out set: 
+    [ %add     |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %i.0     |-> MaybeZero ]
+    [ %inc     |-> MaybeZero ]
+    [ %sum.0   |-> MaybeZero ]
+
+Instruction:   %cmp = icmp slt i32 %i.0, 10
+In set: 
+    [ %add     |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %i.0     |-> MaybeZero ]
+    [ %inc     |-> MaybeZero ]
+    [ %sum.0   |-> MaybeZero ]
+Out set: 
+    [ %add     |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %i.0     |-> MaybeZero ]
+    [ %inc     |-> MaybeZero ]
+    [ %sum.0   |-> MaybeZero ]
+
+Instruction:   br i1 %cmp, label %for.body, label %for.end
+In set: 
+    [ %add     |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %i.0     |-> MaybeZero ]
+    [ %inc     |-> MaybeZero ]
+    [ %sum.0   |-> MaybeZero ]
+Out set: 
+    [ %add     |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %i.0     |-> MaybeZero ]
+    [ %inc     |-> MaybeZero ]
+    [ %sum.0   |-> MaybeZero ]
+
+Instruction:   %add = add nsw i32 %sum.0, 1
+In set: 
+    [ %add     |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %i.0     |-> MaybeZero ]
+    [ %inc     |-> MaybeZero ]
+    [ %sum.0   |-> MaybeZero ]
+Out set: 
+    [ %add     |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %i.0     |-> MaybeZero ]
+    [ %inc     |-> MaybeZero ]
+    [ %sum.0   |-> MaybeZero ]
+
+Instruction:   br label %for.inc
+In set: 
+    [ %add     |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %i.0     |-> MaybeZero ]
+    [ %inc     |-> MaybeZero ]
+    [ %sum.0   |-> MaybeZero ]
+Out set: 
+    [ %add     |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %i.0     |-> MaybeZero ]
+    [ %inc     |-> MaybeZero ]
+    [ %sum.0   |-> MaybeZero ]
+
+Instruction:   %inc = add nsw i32 %i.0, 1
+In set: 
+    [ %add     |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %i.0     |-> MaybeZero ]
+    [ %inc     |-> MaybeZero ]
+    [ %sum.0   |-> MaybeZero ]
+Out set: 
+    [ %add     |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %i.0     |-> MaybeZero ]
+    [ %inc     |-> MaybeZero ]
+    [ %sum.0   |-> MaybeZero ]
+
+Instruction:   br label %for.cond, !llvm.loop !10
+In set: 
+    [ %add     |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %i.0     |-> MaybeZero ]
+    [ %inc     |-> MaybeZero ]
+    [ %sum.0   |-> MaybeZero ]
+Out set: 
+    [ %add     |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %i.0     |-> MaybeZero ]
+    [ %inc     |-> MaybeZero ]
+    [ %sum.0   |-> MaybeZero ]
+
+Instruction:   %div = sdiv i32 %i.0, %sum.0
+In set: 
+    [ %add     |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %i.0     |-> MaybeZero ]
+    [ %inc     |-> MaybeZero ]
+    [ %sum.0   |-> MaybeZero ]
+Out set: 
+    [ %add     |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %div     |-> Uninit    ]
+    [ %i.0     |-> MaybeZero ]
+    [ %inc     |-> MaybeZero ]
+    [ %sum.0   |-> MaybeZero ]
+
+Instruction:   ret void
+In set: 
+    [ %add     |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %div     |-> Uninit    ]
+    [ %i.0     |-> MaybeZero ]
+    [ %inc     |-> MaybeZero ]
+    [ %sum.0   |-> MaybeZero ]
+Out set: 
+    [ %add     |-> MaybeZero ]
+    [ %cmp     |-> MaybeZero ]
+    [ %div     |-> Uninit    ]
+    [ %i.0     |-> MaybeZero ]
+    [ %inc     |-> MaybeZero ]
+    [ %sum.0   |-> MaybeZero ]
+

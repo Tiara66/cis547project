@@ -33,13 +33,15 @@
     "bug_lines": [
       5
     ],
-    "supported": true
+    "supported": true,
+    "return_type": "long long"
   },
   {
     "file": "add_wide_safe.c",
     "bug_class": "signed_add_overflow",
     "bug_lines": [],
-    "supported": true
+    "supported": true,
+    "return_type": "long long"
   },
   {
     "file": "add_range_bug.c",
@@ -47,10 +49,28 @@
     "bug_lines": [
       5
     ],
-    "supported": true
+    "supported": true,
+    "parameter_type": "unsigned char",
+    "witness_input": 255
   },
   {
     "file": "add_range_safe.c",
+    "bug_class": "signed_add_overflow",
+    "bug_lines": [],
+    "supported": true,
+    "parameter_type": "unsigned char",
+    "witness_input": 255
+  },
+  {
+    "file": "add_chain_bug.c",
+    "bug_class": "signed_add_overflow",
+    "bug_lines": [
+      7
+    ],
+    "supported": true
+  },
+  {
+    "file": "add_chain_safe.c",
     "bug_class": "signed_add_overflow",
     "bug_lines": [],
     "supported": true

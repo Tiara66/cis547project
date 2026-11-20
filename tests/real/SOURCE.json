@@ -1,0 +1,22 @@
+{
+  "project": "SQLite",
+  "version": "3.46.0",
+  "url": "https://raw.githubusercontent.com/sqlite/sqlite/version-3.46.0/src/util.c",
+  "upstream_file_sha256": "93318efdd7140bbb7cba31f341b29eff558d9efd7f4543e001d043e73ca733eb",
+  "functions": [
+    "sqlite3Get4byte",
+    "sqlite3Put4byte"
+  ],
+  "upstream_lines": [
+    1466,
+    1499
+  ],
+  "adaptations": [
+    "Extracted only the two functions and local type aliases.",
+    "Select upstream portable bytewise branch via preprocessor constants.",
+    "Disable test-coverage-only testcase macro.",
+    "Add static inline always_inline to expose stack buffers without interprocedural summaries.",
+    "#line preserves upstream source line numbers.",
+    "Short-buffer harnesses deliberately violate the documented 4-byte access requirement; not claimed as SQLite defects."
+  ]
+}

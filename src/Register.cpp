@@ -1,16 +1,20 @@
 #include "ArrayBounds.h"
+#include "ArrayRangeAdapter.h"
 #include "StraightLineRanges.h"
 #include "llvm/Passes/PassBuilder.h"
 #include "llvm/Passes/PassPlugin.h"
 using namespace llvm;
 namespace {
 struct ArrayBoundsPass : PassInfoMixin<ArrayBoundsPass> {
+  explicit ArrayBoundsPass(bool constantsOnly = false) : ConstantsOnly(constantsOnly) {}
+  bool ConstantsOnly;
   PreservedAnalyses run(Function &F, FunctionAnalysisManager &) {
-    bounds::checkFunction(F, [](const Value *V, const Instruction *) -> std::optional<bounds::Range> {
-      if (auto *C=dyn_cast<ConstantInt>(V))
-        if (C->getBitWidth()<=64) return bounds::Range{C->getSExtValue(),C->getSExtValue()};
-      return std::nullopt;
-    });
+    if (F.isDeclaration()) return PreservedAnalyses::all();
+    bounds::ArrayRangeAdapter ranges(F, ConstantsOnly);
+    bounds::checkFunction(F,
+      [&](const Value *V, const Instruction *At) { return ranges.query(V, At); },
+      [&](const Instruction *At) { return ranges.reachable(At); });
+    ranges.reportStats(F);
     return PreservedAnalyses::all();
   }
 };
@@ -29,8 +33,8 @@ extern "C" LLVM_ATTRIBUTE_WEAK PassPluginLibraryInfo llvmGetPassPluginInfo() {
             interval::StraightLineRangesPass(interval::ReportMode::SignedAddition)));
         return true;
       }
-      if(name!="array-bounds") return false;
-      MPM.addPass(createModuleToFunctionPassAdaptor(ArrayBoundsPass())); return true;
+      if(name!="array-bounds" && name!="array-bounds-constants") return false;
+      MPM.addPass(createModuleToFunctionPassAdaptor(ArrayBoundsPass(name == "array-bounds-constants"))); return true;
     });
   }};
 }

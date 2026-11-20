@@ -1,0 +1,66 @@
+[
+  {
+    "file": "sqlite_get_bug.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "bug_sites": [
+      {
+        "file": "sqlite_util.c",
+        "line": 1481
+      }
+    ],
+    "supported": true,
+    "report_checks": [
+      {
+        "line": 1481,
+        "status": "definite",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "file": "sqlite_get_safe.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "bug_sites": [],
+    "supported": true,
+    "report_checks": [
+      {
+        "status": "safe",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "file": "sqlite_put_bug.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "bug_sites": [
+      {
+        "file": "sqlite_util.c",
+        "line": 1497
+      }
+    ],
+    "supported": true,
+    "report_checks": [
+      {
+        "line": 1497,
+        "status": "definite",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "file": "sqlite_put_safe.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "bug_sites": [],
+    "supported": true,
+    "report_checks": [
+      {
+        "status": "safe",
+        "count": 4
+      }
+    ]
+  }
+]

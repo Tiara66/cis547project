@@ -1,0 +1,59 @@
+[
+  {
+    "file": "array_integration.ll",
+    "supported": false,
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "exclusion_reason": "IR semantic regression, not scored as labeled C",
+    "report_checks": [
+      {
+        "function": "range_safe",
+        "status": "safe",
+        "offset_lower": 0,
+        "offset_upper": 255
+      },
+      {
+        "function": "range_partial",
+        "status": "possible"
+      },
+      {
+        "function": "cross_block",
+        "status": "safe",
+        "offset_lower": 12
+      },
+      {
+        "function": "unreachable_access",
+        "count": 0
+      },
+      {
+        "function": "one_past_pointer",
+        "count": 0
+      },
+      {
+        "function": "wide_access",
+        "status": "definite",
+        "access_bytes": 8
+      },
+      {
+        "function": "overflow_index",
+        "status": "possible"
+      },
+      {
+        "function": "cycle_fallback",
+        "status": "possible",
+        "reason": "unknown offset"
+      }
+    ],
+    "stats_checks": [
+      {
+        "function": "cycle_fallback",
+        "engine": "cycle_fallback",
+        "convergence_iterations": null
+      },
+      {
+        "function": "cross_block",
+        "engine": "shared_cfg"
+      }
+    ]
+  }
+]

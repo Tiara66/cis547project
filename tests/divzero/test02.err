@@ -1,0 +1,23 @@
+CFG entry: %entry
+Dataflow Analysis Results:
+Instruction:   %call = call i32 @getchar()
+In set: 
+
+Out set: 
+    [ %call    |-> MaybeZero ]
+
+Instruction:   %div = sdiv i32 5, %call
+In set: 
+    [ %call    |-> MaybeZero ]
+Out set: 
+    [ %call    |-> MaybeZero ]
+    [ %div     |-> Uninit    ]
+
+Instruction:   ret i32 0
+In set: 
+    [ %call    |-> MaybeZero ]
+    [ %div     |-> Uninit    ]
+Out set: 
+    [ %call    |-> MaybeZero ]
+    [ %div     |-> Uninit    ]
+
