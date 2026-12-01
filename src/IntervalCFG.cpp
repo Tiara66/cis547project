@@ -194,6 +194,51 @@ BlockState refineBranch(const BasicBlock *Pred, const BasicBlock *Succ, BlockSta
     return Edge;
 }
 
+Interval narrowInterval(const Interval &Old, const Interval &New) {
+    if (New.isBottom()) {
+        return New;
+    }
+    if (Old.isBottom()) {
+        return Old;
+    }
+
+    auto L = Old.lowerBound();
+    auto U = Old.upperBound();
+
+    if (!L) {
+        L = New.lowerBound();
+    }
+    if (!U) {
+        U = New.upperBound();
+    }
+
+    return Interval::fromBounds(L, U);
+}
+
+BlockState narrowState(const BlockState &Old, const BlockState &New) {
+    if (!New.reachable) {
+        return New;
+    }
+    if (!Old.reachable) {
+        return Old;
+    }
+
+    BlockState R = Old;
+
+    // Missing entries represent TOP
+    for (const auto &E : New.values) {
+        auto It = Old.values.find(E.first);
+        Interval O = It == Old.values.end() ? Interval::top() : It->second;
+        assign(R.values, E.first, narrowInterval(O, E.second));
+    }
+
+    return R;
+}
+
+bool subsetState(const BlockState &A, const BlockState &B) {
+    return equalState(joinState(A, B), B);
+}
+
 BlockState flowIn(BasicBlock *BB, const BasicBlock *Entry, const BlockMap &OutMap) {
     BlockState R;
 
@@ -364,6 +409,62 @@ void IntervalCFG::run(llvm::Function &F) {
             for (auto *Succ : llvm::successors(BB))
                 WorkSet.insert(Succ);
         }
+    }
+    
+    // Descending phase: narrowing
+    constexpr unsigned MaxNarrowIter = 3;
+
+    for (unsigned Iter = 0; Iter < MaxNarrowIter; ++Iter) {
+        const auto SavedIn = InMap;
+        const auto SavedOut = OutMap;
+        bool Changed = false;
+        bool Valid = true;
+
+        for (auto &BB : F) {
+            BlockState Candidate = flowIn(&BB, Entry, OutMap);
+            const auto &OldIn = InMap.at(&BB);
+            const auto &OldOut = OutMap.at(&BB);
+
+            // A descending step must not expand any abstract state.
+            if (!subsetState(Candidate, OldIn)) {
+                Valid = false;
+                break;
+            }
+            if (Headers.count(&BB)) {
+                Candidate = narrowState(OldIn, Candidate);
+            }
+
+            BlockState NewOut = transferBlock(&BB, Candidate);
+            if (!subsetState(NewOut, OldOut)) {
+                Valid = false;
+                break;
+            }
+
+            if (!equalState(Candidate, OldIn) || !equalState(NewOut, OldOut)) {
+                Changed = true;
+            }
+
+            InMap[&BB] = Candidate;
+            OutMap[&BB] = NewOut;
+        }
+
+        // Check every CFG equation before accepting this sweep.
+        if (Valid) {
+            for (auto &BB : F) {
+                if (!subsetState(flowIn(&BB, Entry, OutMap), InMap.at(&BB)) ||
+                    !subsetState(transferBlock(&BB, InMap.at(&BB)), OutMap.at(&BB))) {
+                    Valid = false;
+                    break;
+                }
+            }
+        }
+
+        if (!Valid) {
+            InMap = SavedIn;
+            OutMap = SavedOut;
+            break;
+        }
+        if (!Changed) break;
     }
 }
 
