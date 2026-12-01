@@ -41,8 +41,9 @@ int main(int argc, char **argv) {
         for (auto &BB : F) {
             auto *In = Analysis.getInState(&BB);
             auto *Out = Analysis.getOutState(&BB);
-            check(In && Out && In->reachable && Out->reachable,
-                  BB.getName().str() + " reachable");
+            bool reachable = !(test == 6 && BB.getName() == "right");
+            check(In && Out && In->reachable == reachable && Out->reachable == reachable,
+                  BB.getName().str() + (reachable ? " reachable" : " unreachable"));
         }
         auto expect = [&](const char *block, const char *value, bool in,
                           const Interval &expected) {
@@ -66,17 +67,21 @@ int main(int argc, char **argv) {
         case 2:
             expect("merge", "x", true, Interval::closed(2, 5));
             expect("merge", "y", false, Interval::closed(3, 6)); break;
-        case 3: case 4:
-            expect("header", "i", true, Interval::top());
-            expect("body", "next", false, Interval::top());
-            expect("exit", "i", true, Interval::top()); break;
+        case 3:
+            expect("header", "i", true, Interval::fromBounds(0, std::nullopt));
+            expect("body", "next", false, Interval::closed(1, 10));
+            expect("exit", "i", true, Interval::fromBounds(10, std::nullopt)); break;
+        case 4:
+            expect("header", "i", true, Interval::fromBounds(std::nullopt, 10));
+            expect("body", "next", false, Interval::closed(0, 9));
+            expect("exit", "i", true, Interval::fromBounds(std::nullopt, 0)); break;
         case 5:
             expect("header", "i", true, Interval::constant(7));
             expect("body", "next", false, Interval::constant(7));
             expect("exit", "i", true, Interval::constant(7)); break;
         case 6:
             expect("left", "a", false, Interval::constant(6));
-            expect("right", "b", false, Interval::constant(7)); break;
+            break;
         case 7:
             expect("header", "i", true, Interval::fromBounds(0, std::nullopt));
             expect("exit", "i", true, Interval::fromBounds(0, std::nullopt)); break;

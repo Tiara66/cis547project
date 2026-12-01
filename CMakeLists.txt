@@ -186,4 +186,31 @@ if(BUILD_TESTING)
 
   set_tests_properties(cfg_widening PROPERTIES TIMEOUT 10)
 
+  # Liulu's CFG branch refinement test
+  add_executable(cfg_branch_refinement_test
+    tests/cfg/branch_refinement/cfg_branch_refinement_test.cpp
+    src/IntervalCFG.cpp
+  )
+
+  target_compile_features(
+    cfg_branch_refinement_test PRIVATE cxx_std_17
+  )
+
+  target_link_libraries(cfg_branch_refinement_test PRIVATE
+    IntervalTransfer
+    LLVMCore
+    LLVMAsmParser
+    LLVMSupport
+  )
+
+  add_test(
+    NAME cfg_branch_refinement
+    COMMAND cfg_branch_refinement_test
+      ${CMAKE_CURRENT_SOURCE_DIR}/tests/cfg/branch_refinement/branch_cases.ll
+  )
+
+  set_tests_properties(
+    cfg_branch_refinement PROPERTIES TIMEOUT 10
+  )
+
 endif()

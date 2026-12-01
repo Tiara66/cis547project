@@ -82,6 +82,118 @@ std::set<const BasicBlock *> findWideningPoints(llvm::Function &F) {
     return Headers;
 }
 
+BlockState refineBranch(const BasicBlock *Pred, const BasicBlock *Succ, BlockState Edge) {
+    if (!Edge.reachable) {
+        return Edge;
+    }
+
+    const auto *Br = llvm::dyn_cast<llvm::BranchInst>(Pred->getTerminator());
+
+    if (!Br || !Br->isConditional()) {
+        return Edge;
+    }
+
+    if (Br->getSuccessor(0) == Br->getSuccessor(1)) {
+        return Edge;
+    }
+
+    bool TrueEdge;
+    if (Br->getSuccessor(0) == Succ) {
+        TrueEdge = true;
+    } else {
+        TrueEdge = false;
+    }
+
+    if (const auto *C = llvm::dyn_cast<llvm::ConstantInt>(Br->getCondition())) {
+        return C->isOne() == TrueEdge ? Edge : BlockState{};
+    }
+
+    const auto *Cmp = llvm::dyn_cast<llvm::ICmpInst>(Br->getCondition());
+
+    if (!Cmp || Cmp->getParent() != Pred) {
+        return Edge;
+    }
+
+    auto P = TrueEdge ? Cmp->getPredicate() : Cmp->getInversePredicate();
+
+    const Value *V = Cmp->getOperand(0);
+
+    const auto *C = llvm::dyn_cast<llvm::ConstantInt>(Cmp->getOperand(1));
+
+    if (!C) {
+        C = llvm::dyn_cast<llvm::ConstantInt>(V);
+        V = Cmp->getOperand(1);
+        P = llvm::CmpInst::getSwappedPredicate(P);
+    }
+
+    if (!C || C->getBitWidth() > 64 || !V->getType()->isIntegerTy()) {
+        return Edge;
+    }
+
+    if (llvm::isa<llvm::UndefValue>(V) || llvm::isa<llvm::PoisonValue>(V)) {
+        return Edge;
+    }
+
+    int64_t K = C->getSExtValue();
+
+    Interval I = lookup(*V, Edge.values);
+    Interval Constraint = Interval::top();
+    using llvm::CmpInst;
+
+    switch (P) {
+        case CmpInst::ICMP_SLT:
+            if (K == std::numeric_limits<int64_t>::min()) {
+                return BlockState{};
+            }
+            Constraint = Interval::fromBounds(std::nullopt, K - 1);
+            break;
+
+        case CmpInst::ICMP_SLE:
+            Constraint = Interval::fromBounds(std::nullopt, K);
+            break;
+
+        case CmpInst::ICMP_SGT:
+            if (K == std::numeric_limits<int64_t>::max()) {
+                return BlockState{};
+            }
+            Constraint = Interval::fromBounds(K + 1, std::nullopt);
+            break;
+
+        case CmpInst::ICMP_SGE:
+            Constraint = Interval::fromBounds(K, std::nullopt);
+            break;
+
+        case CmpInst::ICMP_EQ:
+            Constraint = Interval::constant(K);
+            break;
+
+        case CmpInst::ICMP_NE:
+            if (I == Interval::constant(K)) {
+                return BlockState{};
+            }
+            if (I.lowerBound() == K && K != std::numeric_limits<int64_t>::max()) {
+                Constraint = Interval::fromBounds(K + 1, std::nullopt);
+            } else if (I.upperBound() == K && K != std::numeric_limits<int64_t>::min()) {
+                Constraint = Interval::fromBounds(std::nullopt, K - 1);
+            }
+            break;
+
+        default:
+            return Edge;
+    }
+    Interval Refined = I.meet(Constraint);
+
+    if (Refined.isBottom()) {
+        return BlockState{};
+    }
+
+    if (!llvm::isa<llvm::Constant>(V)) {
+        assign(Edge.values, V, Refined);
+    }
+
+    return Edge;
+}
+
 BlockState flowIn(BasicBlock *BB, const BasicBlock *Entry, const BlockMap &OutMap) {
     BlockState R;
 
@@ -91,15 +203,19 @@ BlockState flowIn(BasicBlock *BB, const BasicBlock *Entry, const BlockMap &OutMa
     }
 
     for (auto *Pred : llvm::predecessors(BB)) {
-        BlockState Edge = OutMap.at(Pred);
+        BlockState Edge = refineBranch(Pred, BB, OutMap.at(Pred));
 
-        if (!Edge.reachable) continue;
+        if (!Edge.reachable) {
+            continue;
+        }
 
         // PHI
         State Incoming = Edge.values;
 
         for (const auto &Phi : BB->phis()) {
-            if (!Phi.getType()->isIntegerTy()) continue;
+            if (!Phi.getType()->isIntegerTy()) {
+                continue;
+            }
 
             const Value *V = Phi.getIncomingValueForBlock(Pred);
             assign(Edge.values, &Phi, lookup(*V, Incoming));
