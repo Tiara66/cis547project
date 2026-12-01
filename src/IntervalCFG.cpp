@@ -1,8 +1,131 @@
 #include "IntervalCFG.h"
-#include "llvm/IR/CFG.h"
 #include "llvm/ADT/SetVector.h"
+#include "llvm/IR/CFG.h"
+#include "llvm/IR/Constants.h"
+#include "llvm/IR/Instructions.h"
+#include <functional>
+#include <set>
+#include <limits>
 
 namespace interval {
+namespace {
+using llvm::BasicBlock;
+using llvm::Value;
+
+using BlockMap = std::map<const BasicBlock *, BlockState>;
+
+// Missing entries represent top, not bottom.
+void assign(State &S, const Value *V, const Interval &I) {
+    if (I.isTop()) {
+        S.erase(V);
+    } else {
+        S[V] = I;
+    }
+}
+
+Interval widenInterval(const Interval &Old, const Interval &New) {
+    if (Old.isBottom()) {
+        return New;
+    }
+    if (New.isBottom()) {
+        return Old;
+    }
+
+    auto L = Old.lowerBound(), U = Old.upperBound();
+    auto NL = New.lowerBound(), NU = New.upperBound();
+
+    if (!NL || (L && *NL < *L)) {
+        L.reset();
+    }
+    if (!NU || (U && *NU > *U)) {
+        U.reset();
+    }
+
+    return Interval::fromBounds(L, U);
+}
+
+BlockState widenState(const BlockState &Old, const BlockState &New) {
+    if (!Old.reachable) {
+        return New;
+    }
+    if (!New.reachable) {
+        return Old;
+    }
+
+    BlockState R;
+    R.reachable = true;
+
+    for (const auto &E : Old.values) {
+        auto It = New.values.find(E.first);
+        assign(R.values, E.first, 
+            widenInterval(E.second, It == New.values.end() ? Interval::top() : It->second));
+    }
+    return R;
+}
+
+// DFS back-edge targets are widening points. This also covers cycles
+// that are not natural loops, without a dependency on LLVMAnalysis.
+std::set<const BasicBlock *> findWideningPoints(llvm::Function &F) {
+    std::set<const BasicBlock *> Seen, Active, Headers;
+    std::function<void(const BasicBlock *)> Visit = [&](const BasicBlock *B) {
+        Seen.insert(B); Active.insert(B);
+        for (auto *S : llvm::successors(B)) {
+            if (Active.count(S)) {
+                Headers.insert(S);
+            } else if (!Seen.count(S)) {
+                Visit(S);
+            }
+        }
+        Active.erase(B);
+    };
+    Visit(&F.getEntryBlock());
+    return Headers;
+}
+
+BlockState flowIn(BasicBlock *BB, const BasicBlock *Entry, const BlockMap &OutMap) {
+    BlockState R;
+
+    if (BB == Entry) {
+        R.reachable = true;
+        return R;
+    }
+
+    for (auto *Pred : llvm::predecessors(BB)) {
+        BlockState Edge = OutMap.at(Pred);
+
+        if (!Edge.reachable) continue;
+
+        // PHI
+        State Incoming = Edge.values;
+
+        for (const auto &Phi : BB->phis()) {
+            if (!Phi.getType()->isIntegerTy()) continue;
+
+            const Value *V = Phi.getIncomingValueForBlock(Pred);
+            assign(Edge.values, &Phi, lookup(*V, Incoming));
+        }
+
+        R = joinState(R, Edge);
+    }
+
+    return R;
+}
+
+BlockState transferBlock(BasicBlock *BB, BlockState S) {
+    if (!S.reachable) {
+        return S;
+    }
+
+    for (const auto &I : *BB) {
+        if (!I.getType()->isIntegerTy() || llvm::isa<llvm::PHINode>(I)) {
+            continue;
+        }
+        assign(S.values, &I, evaluateInstruction(I, S.values));
+    }
+    return S;
+}
+
+} // namespace
 
 // Compare two abstract states.
 bool equalState(const BlockState &A, const BlockState &B) {
@@ -59,11 +182,6 @@ BlockState joinState(const BlockState &A, const BlockState &B) {
             Result.values[V] = Joined;
     }
 
-    for (const auto &Entry : B.values) {
-        if (A.values.find(Entry.first) != A.values.end())
-            continue;
-    }
-
     return Result;
 }
 
@@ -87,60 +205,50 @@ void IntervalCFG::run(llvm::Function &F) {
     InMap.clear();
     OutMap.clear();
 
-    if (F.isDeclaration())
+    if (F.isDeclaration()) {
         return;
+    }
 
-    llvm::SetVector<llvm::BasicBlock *> WorkSet;
+    auto *Entry = &F.getEntryBlock();
+    auto Headers = findWideningPoints(F);
+
+    llvm::SetVector<BasicBlock *> WorkSet;
 
     for (auto &BB : F) {
         InMap[&BB] = BlockState{};
         OutMap[&BB] = BlockState{};
     }
 
-    InMap[&F.getEntryBlock()].reachable = true;
-    WorkSet.insert(&F.getEntryBlock());
+    WorkSet.insert(Entry);
 
+    // Ascending phase (with widening)
     while (!WorkSet.empty()) {
-        llvm::BasicBlock *BB = WorkSet.pop_back_val();
-        BlockState NewIn;
+        BasicBlock *BB = WorkSet.pop_back_val();
 
-        if (BB == &F.getEntryBlock())
-            NewIn.reachable = true;
+        BlockState Candidate = flowIn(BB, Entry, OutMap);
 
-        for (auto *Pred : llvm::predecessors(BB)) {
-            NewIn = joinState(NewIn, OutMap[Pred]);
-        }
+        Candidate = joinState(InMap.at(BB), Candidate);
 
-        InMap[BB] = NewIn;
+        // Widening
+        if (Headers.count(BB))
+            Candidate = widenState(InMap.at(BB), Candidate);
 
-        if (!NewIn.reachable)
-            continue;
+        InMap[BB] = Candidate;
 
-        BlockState NewOut = NewIn;
+        // Transfer
+        BlockState NewOut = joinState(
+            OutMap.at(BB),
+            transferBlock(BB, Candidate)
+        );
 
-        for (const auto &Inst : *BB) {
-            if (!Inst.getType()->isIntegerTy())
-                continue;
-
-            Interval Result = evaluateInstruction(
-                Inst, NewOut.values
-            );
-
-            if (Result == Interval::top())
-                NewOut.values.erase(&Inst);
-            else
-                NewOut.values[&Inst] = Result;
-        }
-
-        if (!equalState(NewOut, OutMap[BB])) {
+        // Update worklist
+        if (!equalState(NewOut, OutMap.at(BB))) {
             OutMap[BB] = NewOut;
 
-            for (auto *Succ : llvm::successors(BB)) {
+            for (auto *Succ : llvm::successors(BB))
                 WorkSet.insert(Succ);
-            }
         }
     }
 }
 
 } // namespace interval
-

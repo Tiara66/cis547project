@@ -163,4 +163,27 @@ if(BUILD_TESTING)
 
   add_test(NAME cfg_worklist COMMAND cfg_worklist_test)
 
+  # Liulu's CFG widening test
+  add_executable(cfg_widening_test
+    tests/cfg/widening/cfg_widening_test.cpp
+    src/IntervalCFG.cpp
+  )
+
+  target_compile_features(cfg_widening_test PRIVATE cxx_std_17)
+
+  target_link_libraries(cfg_widening_test PRIVATE
+    IntervalTransfer
+    LLVMCore
+    LLVMAsmParser
+    LLVMSupport
+  )
+
+  add_test(
+    NAME cfg_widening
+    COMMAND cfg_widening_test
+      ${CMAKE_CURRENT_SOURCE_DIR}/tests/cfg/widening
+  )
+
+  set_tests_properties(cfg_widening PROPERTIES TIMEOUT 10)
+
 endif()
