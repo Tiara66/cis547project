@@ -1,0 +1,247 @@
+[
+  {
+    "file": "sub_low.c",
+    "bug_class": "signed_overflow",
+    "bug_lines": [
+      4
+    ],
+    "witness_input": 1,
+    "return_type": "int",
+    "parameter_type": "unsigned char",
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "possible"
+      }
+    ]
+  },
+  {
+    "file": "sub_safe.c",
+    "bug_class": "signed_overflow",
+    "bug_lines": [],
+    "witness_input": 255,
+    "return_type": "int",
+    "parameter_type": "unsigned char",
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "safe"
+      }
+    ]
+  },
+  {
+    "file": "mul_low.c",
+    "bug_class": "signed_overflow",
+    "bug_lines": [
+      4
+    ],
+    "witness_input": 0,
+    "return_type": "int",
+    "parameter_type": "unsigned char",
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "definite"
+      }
+    ]
+  },
+  {
+    "file": "mul_safe.c",
+    "bug_class": "signed_overflow",
+    "bug_lines": [],
+    "witness_input": 0,
+    "return_type": "int",
+    "parameter_type": "unsigned char",
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "safe"
+      }
+    ]
+  },
+  {
+    "file": "guard_safe.c",
+    "bug_class": "signed_overflow",
+    "bug_lines": [],
+    "witness_input": 1,
+    "return_type": "int",
+    "parameter_type": "int",
+    "report_checks": [
+      {
+        "line": 5,
+        "status": "safe"
+      }
+    ]
+  },
+  {
+    "file": "guard_bug.c",
+    "bug_class": "signed_overflow",
+    "bug_lines": [
+      4
+    ],
+    "witness_input": 2147483647,
+    "return_type": "int",
+    "parameter_type": "int",
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "possible"
+      }
+    ]
+  },
+  {
+    "file": "loop_safe.c",
+    "bug_class": "signed_overflow",
+    "bug_lines": [],
+    "witness_input": 1,
+    "return_type": "int",
+    "parameter_type": "int",
+    "report_checks": [
+      {
+        "line": 5,
+        "status": "safe"
+      }
+    ]
+  },
+  {
+    "file": "loop_bug.c",
+    "bug_class": "signed_overflow",
+    "bug_lines": [
+      5
+    ],
+    "witness_input": 1,
+    "return_type": "int",
+    "parameter_type": "int",
+    "report_checks": [
+      {
+        "line": 5,
+        "status": "definite"
+      }
+    ]
+  },
+  {
+    "file": "uadd.c",
+    "bug_class": "unsigned_wraparound",
+    "bug_lines": [
+      4
+    ],
+    "witness_input": 1,
+    "return_type": "unsigned int",
+    "parameter_type": "int",
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "definite"
+      }
+    ]
+  },
+  {
+    "file": "uadd_safe.c",
+    "bug_class": "unsigned_wraparound",
+    "bug_lines": [],
+    "witness_input": 1,
+    "return_type": "unsigned int",
+    "parameter_type": "int",
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "safe"
+      }
+    ]
+  },
+  {
+    "file": "usub.c",
+    "bug_class": "unsigned_wraparound",
+    "bug_lines": [
+      4
+    ],
+    "witness_input": 1,
+    "return_type": "unsigned int",
+    "parameter_type": "int",
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "definite"
+      }
+    ]
+  },
+  {
+    "file": "usub_safe.c",
+    "bug_class": "unsigned_wraparound",
+    "bug_lines": [],
+    "witness_input": 1,
+    "return_type": "unsigned int",
+    "parameter_type": "int",
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "safe"
+      }
+    ]
+  },
+  {
+    "file": "umul.c",
+    "bug_class": "unsigned_wraparound",
+    "bug_lines": [
+      4
+    ],
+    "witness_input": 1,
+    "return_type": "unsigned long long",
+    "parameter_type": "int",
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "definite"
+      }
+    ]
+  },
+  {
+    "file": "umul_safe.c",
+    "bug_class": "unsigned_wraparound",
+    "bug_lines": [],
+    "witness_input": 1,
+    "return_type": "unsigned long long",
+    "parameter_type": "int",
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "safe"
+      }
+    ]
+  },
+  {
+    "file": "intended_counter.c",
+    "bug_class": "unsigned_wraparound",
+    "bug_lines": [],
+    "witness_input": 1,
+    "return_type": "unsigned int",
+    "parameter_type": "int",
+    "report_checks": [
+      {
+        "line": 4,
+        "status": "definite"
+      }
+    ],
+    "intentional_wrap_lines": [
+      4
+    ]
+  },
+  {
+    "file": "unsigned_chain_safe.c",
+    "bug_class": "unsigned_wraparound",
+    "bug_lines": [],
+    "witness_input": 255,
+    "return_type": "unsigned int",
+    "parameter_type": "unsigned char",
+    "report_checks": [
+      {
+        "line": 3,
+        "status": "safe"
+      },
+      {
+        "line": 4,
+        "status": "safe"
+      }
+    ]
+  }
+]

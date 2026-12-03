@@ -100,6 +100,7 @@ add_llvm_library(ArrayBoundsPass MODULE
   src/ArrayRangeAdapter.cpp
   src/IntervalCFG.cpp
   src/Register.cpp
+  src/OverflowPass.cpp
   src/StraightLineRanges.cpp
 )
 

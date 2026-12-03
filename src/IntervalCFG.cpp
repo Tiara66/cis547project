@@ -239,7 +239,7 @@ bool subsetState(const BlockState &A, const BlockState &B) {
     return equalState(joinState(A, B), B);
 }
 
-BlockState flowIn(BasicBlock *BB, const BasicBlock *Entry, const BlockMap &OutMap) {
+BlockState flowIn(BasicBlock *BB, const BasicBlock *Entry, const BlockMap &OutMap, bool refinement) {
     BlockState R;
 
     if (BB == Entry) {
@@ -248,7 +248,7 @@ BlockState flowIn(BasicBlock *BB, const BasicBlock *Entry, const BlockMap &OutMa
     }
 
     for (auto *Pred : llvm::predecessors(BB)) {
-        BlockState Edge = refineBranch(Pred, BB, OutMap.at(Pred));
+        BlockState Edge = refinement ? refineBranch(Pred, BB, OutMap.at(Pred)) : OutMap.at(Pred);
 
         if (!Edge.reachable) {
             continue;
@@ -362,7 +362,8 @@ const BlockState *IntervalCFG::getOutState(
     return It == OutMap.end() ? nullptr : &It->second;
 }
 
-void IntervalCFG::run(llvm::Function &F) {
+void IntervalCFG::run(llvm::Function &F, bool narrowing, bool refinement) {
+    visits = sweeps = 0;
     InMap.clear();
     OutMap.clear();
 
@@ -384,9 +385,10 @@ void IntervalCFG::run(llvm::Function &F) {
 
     // Ascending phase (with widening)
     while (!WorkSet.empty()) {
+        ++visits;
         BasicBlock *BB = WorkSet.pop_back_val();
 
-        BlockState Candidate = flowIn(BB, Entry, OutMap);
+        BlockState Candidate = flowIn(BB, Entry, OutMap, refinement);
 
         Candidate = joinState(InMap.at(BB), Candidate);
 
@@ -414,14 +416,15 @@ void IntervalCFG::run(llvm::Function &F) {
     // Descending phase: narrowing
     constexpr unsigned MaxNarrowIter = 3;
 
-    for (unsigned Iter = 0; Iter < MaxNarrowIter; ++Iter) {
+    for (unsigned Iter = 0; narrowing && Iter < MaxNarrowIter; ++Iter) {
+        ++sweeps;
         const auto SavedIn = InMap;
         const auto SavedOut = OutMap;
         bool Changed = false;
         bool Valid = true;
 
         for (auto &BB : F) {
-            BlockState Candidate = flowIn(&BB, Entry, OutMap);
+            BlockState Candidate = flowIn(&BB, Entry, OutMap, refinement);
             const auto &OldIn = InMap.at(&BB);
             const auto &OldOut = OutMap.at(&BB);
 
@@ -451,7 +454,7 @@ void IntervalCFG::run(llvm::Function &F) {
         // Check every CFG equation before accepting this sweep.
         if (Valid) {
             for (auto &BB : F) {
-                if (!subsetState(flowIn(&BB, Entry, OutMap), InMap.at(&BB)) ||
+                if (!subsetState(flowIn(&BB, Entry, OutMap, refinement), InMap.at(&BB)) ||
                     !subsetState(transferBlock(&BB, InMap.at(&BB)), OutMap.at(&BB))) {
                     Valid = false;
                     break;

@@ -32,6 +32,8 @@ def main():
         harness.write_text(f'{ret} example({param}); int main(void) {{ (void)example({value}); return 0; }}\n')
         compile_cmd = [args.clang, '-g', '-O0', '-fsanitize=address,undefined',
                        '-fno-sanitize-recover=all', str(src), str(harness), '-o', str(exe)]
+        if case.get('bug_class') == 'unsigned_wraparound':
+            compile_cmd.insert(1, '-fsanitize=unsigned-integer-overflow')
         compiled = subprocess.run(compile_cmd, capture_output=True, text=True, timeout=args.timeout)
         (out / (src.stem + '.compile.stderr')).write_text(compiled.stderr)
         if compiled.returncode:
@@ -40,6 +42,8 @@ def main():
         (out / (src.stem + '.log')).write_text(run.stdout + run.stderr)
         detected = run.returncode != 0 and ('runtime error:' in run.stderr or 'ERROR: AddressSanitizer' in run.stderr)
         sites = case.get('bug_sites', [dict(file=src.name, line=line) for line in case['bug_lines']])
+        sites = list(sites) + [dict(file=src.name, line=line)
+                               for line in case.get('intentional_wrap_lines', [])]
         location_matched = any(f"{pathlib.Path(s['file']).name}:{s['line']}:" in run.stderr for s in sites)
         passed = detected and location_matched if sites else run.returncode == 0 and not detected
         results.append(dict(file=case['file'], witness_input=value, bug_witness=detected,
