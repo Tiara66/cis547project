@@ -33,6 +33,9 @@ Interval castRange(
     const State &In
 );
 
+Interval checkArithmetic(unsigned opcode, unsigned bits, Interval lhs, Interval rhs,
+                     bool unsignedOp, llvm::json::Object &row);
+
 // Common instruction evaluator for the CFG engine.
 Interval evaluateInstruction(
     const llvm::Instruction &Inst,

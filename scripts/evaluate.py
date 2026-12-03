@@ -27,6 +27,7 @@ def main():
     parser.add_argument('--variant', default='shared-cfg')
     parser.add_argument('--verify-reports', action='store_true',
                         help='Also assert manifest report_checks, including unscored diagnostics')
+    parser.add_argument('--unsigned-ir', action='store_true', help='Preserve unsigned operations using Clang overflow intrinsics')
     parser.add_argument('--timeout', type=float, default=30)
     args = parser.parse_args()
     root = pathlib.Path(__file__).resolve().parents[1]
@@ -47,6 +48,8 @@ def main():
         else:
             compile_cmd = [args.clang, '-g', '-O0', '-Xclang', '-disable-O0-optnone',
                            '-S', '-emit-llvm', str(src), '-o', str(ir)]
+            if args.unsigned_ir:
+                compile_cmd.insert(1, "-fsanitize=unsigned-integer-overflow")
             compiled = subprocess.run(compile_cmd, capture_output=True, text=True, timeout=args.timeout)
             (out / (src.stem + '.compile.stderr')).write_text(compiled.stderr)
             if compiled.returncode:
@@ -84,6 +87,11 @@ def main():
             expected.add((case['file'], pathlib.Path(site['file']).name, site['line'], case['bug_class']))
         for row in records:
             if row.get('status') in ('possible', 'definite'):
+                # Explicitly labeled intentional wraps remain visible in the raw report.
+                if (row['bug_class'] == 'unsigned_wraparound' and
+                    pathlib.Path(row['file']).name == src.name and
+                    row['line'] in case.get('intentional_wrap_lines', [])):
+                    continue
                 predicted.add((case['file'], pathlib.Path(row['file']).name, row['line'], row['bug_class']))
     classes |= {site[3] for site in predicted}
     report = {kind: score({s for s in expected if s[3] == kind}, {s for s in predicted if s[3] == kind})

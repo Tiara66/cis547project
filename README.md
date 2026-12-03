@@ -437,3 +437,37 @@ next instruction receives top. This is a value-range trace, independent of bug
 reporting and source signedness. It handles sign extension, zero extension and
 simple truncations. Other integer instructions produce top, including unmodeled
 loads. Multi-block functions produce a skip record.
+
+## Integer overflow on the CFG
+
+Build the LLVM 14 plugin as above. Run all three variants on the same labeled C
+inputs from the repository root:
+
+```sh
+for pass in integer-overflow integer-overflow-no-narrowing integer-overflow-no-refinement; do
+  python3 scripts/evaluate.py --plugin build/ArrayBoundsPass.so --unsigned-ir \
+    --pipeline "function(mem2reg),$pass" --manifest tests/overflow/manifest.json \
+    --variant "$pass" --output "results/$pass"
+done
+python3 scripts/validate_witnesses.py --manifest tests/overflow/manifest.json \
+  --output results/overflow-witnesses
+```
+
+The pass checks reachable scalar add/sub/mul sites up to 64 bits after the CFG
+reaches a fixpoint. Signed operations use the Clang signed no-wrap contract.
+For the C benchmarks, --unsigned-ir asks Clang to preserve unsigned arithmetic
+as explicit overflow intrinsics using its unsigned-overflow sanitizer lowering.
+The pass compares static operand ranges and mathematical endpoints; runtime
+diagnostics are used separately for witness validation. Untagged arithmetic
+in arbitrary IR has ambiguous signedness and falls outside this check.
+Wrapped results propagate as unknown. LLVM optimizations or C integer promotions
+can change which operations are present and their widths.
+
+Both endpoints and type limits appear in each report. Manifest entries can mark
+intentional_wrap_lines: the operation is still reported, but its wrap is
+excluded from predicted bug sites. Missing or spurious alerts at other sites are
+scored normally. Hand-written examples cover signed lower bounds, 32/64-bit
+products, guarded multiplication, loop exits, unsigned add/sub/mul and an
+intentional counter rollover. Full-mode report_checks can also be checked with
+--verify-reports. Each summary.json contains per-class metrics, opt runtime,
+worklist block visits and attempted narrowing sweeps per function.
