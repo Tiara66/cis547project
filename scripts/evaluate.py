@@ -68,7 +68,7 @@ def main():
         records = [r for r in records if r.get('record_type') != 'analysis_stats']
         if args.verify_reports:
             for field, rows in (('report_checks', records), ('stats_checks', stats[case['file']])):
-                for check in case.get(field, []):
+                for check in case.get(field + '_by_variant', {}).get(args.variant, case.get(field, [])):
                     count = sum(all(r.get(key) == value for key, value in check.items() if key != 'count')
                                 for r in rows)
                     wanted = check.get('count', 1)
@@ -96,11 +96,18 @@ def main():
     classes |= {site[3] for site in predicted}
     report = {kind: score({s for s in expected if s[3] == kind}, {s for s in predicted if s[3] == kind})
               for kind in sorted(classes)}
+    all_stats = [row for rows in stats.values() for row in rows]
+    totals = dict(case_count=len(manifest), scored_case_count=sum(c.get('supported', True) for c in manifest),
+                  analysis_seconds=sum(runtimes.values()))
+    for key in ('worklist_visits', 'narrowing_sweeps'):
+        values = [row[key] for row in all_stats if isinstance(row.get(key), int)]
+        totals[key] = sum(values) if values else None
     report.update(variant=args.variant, pipeline=args.pipeline,
                   false_positives=sorted(predicted - expected), false_negatives=sorted(expected - predicted),
                   analysis_seconds=runtimes, excluded_cases=excluded, analysis_stats=stats,
-                  report_check_failures=failures,
-                  notes='Time includes opt startup, preprocessing and checking. Null iteration counts mean unavailable.')
+                  report_check_failures=failures, totals=totals,
+                  unsigned_ir=args.unsigned_ir,
+                  notes='Totals include all manifest cases and analyzed functions, including excluded diagnostics. Time includes opt startup and preprocessing. Worklist visits and attempted narrowing sweeps are different counters.')
     (out / 'summary.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps({kind: report[kind] for kind in sorted(classes)}, indent=2))
     if args.verify_reports:

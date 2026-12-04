@@ -44,10 +44,15 @@ def main():
         sites = case.get('bug_sites', [dict(file=src.name, line=line) for line in case['bug_lines']])
         sites = list(sites) + [dict(file=src.name, line=line)
                                for line in case.get('intentional_wrap_lines', [])]
-        location_matched = any(f"{pathlib.Path(s['file']).name}:{s['line']}:" in run.stderr for s in sites)
+        # A sanitizer may stop at an earlier invalid pointer formation before
+        # the statically checked memory access. Such locations must be explicit.
+        witness_sites = case.get('witness_sites', sites)
+        location_matched = any(f"{pathlib.Path(s['file']).name}:{s['line']}:" in run.stderr
+                               for s in witness_sites)
         passed = detected and location_matched if sites else run.returncode == 0 and not detected
         results.append(dict(file=case['file'], witness_input=value, bug_witness=detected,
-                            location_matched=location_matched, returncode=run.returncode, passed=passed))
+                            location_matched=location_matched, witness_sites=witness_sites,
+                            returncode=run.returncode, passed=passed))
         if not passed:
             (out/'summary.json').write_text(json.dumps(results, indent=2) + '\n')
             raise RuntimeError(f'Witness does not match label: {src}\n{run.stderr}')
