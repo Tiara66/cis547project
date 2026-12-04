@@ -4,7 +4,7 @@
   "mirror": "https://github.com/arichardson/juliet-test-suite-c",
   "mirror_commit": "f88433e3443648a17671398797a04ea1f8e1a274",
   "license": "Public domain / CC0 1.0; see official NIST suite page and upstream notices.",
-  "selection": "Pilot of three baseline cases: fixed-size stack objects and ordinary load/store sinks. Not a random or representative suite-wide sample.",
+  "selection": "Pilot of five baseline cases (ten good/bad wrappers): fixed-size stack objects and ordinary load/store sinks, including unsigned loops and external strlen precision limitations. Not a representative suite-wide sample.",
   "sources": [
     {
       "file": "upstream/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c",
@@ -26,6 +26,20 @@
       "url": "https://raw.githubusercontent.com/arichardson/juliet-test-suite-c/f88433e3443648a17671398797a04ea1f8e1a274/testcases/CWE127_Buffer_Underread/s01/CWE127_Buffer_Underread__char_declare_loop_01.c",
       "sha256": "5147523e099c83bd0f67888fd586651561608b521243d4ef604be0a39374b4d6",
       "original_bug_line": 39
+    },
+    {
+      "file": "upstream/CWE127_Buffer_Underread__CWE839_negative_01.c",
+      "upstream_path": "testcases/CWE127_Buffer_Underread/s02/CWE127_Buffer_Underread__CWE839_negative_01.c",
+      "url": "https://raw.githubusercontent.com/arichardson/juliet-test-suite-c/f88433e3443648a17671398797a04ea1f8e1a274/testcases/CWE127_Buffer_Underread/s02/CWE127_Buffer_Underread__CWE839_negative_01.c",
+      "sha256": "178896d8ddef674d3ad49aa263da42b171ee2941c2f8ad3529a9390baf6e5af9",
+      "original_bug_line": 35
+    },
+    {
+      "file": "upstream/CWE126_Buffer_Overread__char_declare_loop_01.c",
+      "upstream_path": "testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_loop_01.c",
+      "url": "https://raw.githubusercontent.com/arichardson/juliet-test-suite-c/f88433e3443648a17671398797a04ea1f8e1a274/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_loop_01.c",
+      "sha256": "75ae6cb508ff564fc727677059a960014c7ce92efef652a03269789cdecd830f",
+      "original_bug_line": 44
     }
   ],
   "adaptations": [

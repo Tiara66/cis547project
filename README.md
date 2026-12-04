@@ -37,7 +37,7 @@ mv build "build-old-$(date +%Y%m%d-%H%M%S)"
 
 ## Array benchmarks
 
-`tests/arrays/manifest.json` contains 39 scored C cases: 19 buggy and 20 safe.
+`tests/arrays/manifest.json` contains 40 scored C cases: 20 buggy and 20 safe.
 Pairs isolate boundaries and analysis features; labels follow manual reasoning
 and concrete sanitizer witnesses. Two additional diagnostics are excluded from scores.
 
@@ -50,7 +50,7 @@ and concrete sanitizer witnesses. Two additional diagnostics are excluded from s
 | `range_read`, `range_write`, `signed_index`, `cross_block` | Variable ranges, casts, arithmetic and propagation. |
 | `phi_index`, `guarded_index`, `dynamic_loop` | PHI merging, guards and variable loop indices. |
 | `loop_exit`, `narrow_phi` | Narrowing at loop exits and PHIs. |
-| `infeasible_path_safe` | Skipping an impossible access. |
+| `infeasible_path` | Impossible guard versus a reachable bad access at input 0. |
 | `unknown_index`, `pointer_parameter` | Unscored `possible` and `unsupported` diagnostics. |
 
 Each pair has `_bug.c` and `_safe.c` files. The manifest records exact bug locations,
@@ -61,8 +61,8 @@ python3 scripts/evaluate.py --plugin build/ArrayBoundsPass.so --verify-reports
 python3 scripts/validate_witnesses.py
 ```
 
-Expected: TP=19, FP=0, FN=0; precision/recall/F1=1.0;
-`Report expectations: passed`; `Validated 39 labeled cases with ASan/UBSan`.
+Expected: TP=20, FP=0, FN=0; precision/recall/F1=1.0;
+`Report expectations: passed`; `Validated 40 labeled cases with ASan/UBSan`.
 These scores describe this curated suite only. Witnesses validate specified runs,
 not every possible input.
 
@@ -127,10 +127,10 @@ done
 
 | Mode | TP | FP | FN | Precision | Recall | F1 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Full | 19 | 0 | 0 | 1.0 | 1.0 | 1.0 |
-| No narrowing | 19 | 2 | 0 | 0.9048 | 1.0 | 0.95 |
-| No refinement | 19 | 4 | 0 | 0.8261 | 1.0 | 0.9048 |
-| Constants only | 19 | 10 | 0 | 0.6552 | 1.0 | 0.7917 |
+| Full | 20 | 0 | 0 | 1.0 | 1.0 | 1.0 |
+| No narrowing | 20 | 2 | 0 | 0.9091 | 1.0 | 0.9524 |
+| No refinement | 20 | 4 | 0 | 0.8333 | 1.0 | 0.9091 |
+| Constants only | 20 | 10 | 0 | 0.6667 | 1.0 | 0.8 |
 
 Without narrowing, `loop_exit_safe` and `narrow_phi_safe` warn. Without refinement,
 `dynamic_loop_safe`, `guarded_index_safe`, `infeasible_path_safe` and `loop_exit_safe`
@@ -152,42 +152,59 @@ full-mode C report expectations to ablations, which intentionally change reports
 
 ## Juliet pilot
 
-`tests/juliet/` contains six wrappers around three original Juliet 1.3 cases:
-CWE121 stack writes, CWE126 upper-bound reads and CWE127 lower-bound loop reads.
+`tests/juliet/` contains ten wrappers (five bad/five good) around five original
+Juliet 1.3 cases: CWE121 stack writes, CWE126 upper-bound reads and CWE127
+lower-bound reads, including both constant-index and loop accesses.
 Cases were selected for fixed stack objects and ordinary memory accesses, not as
 a representative suite sample. Original case bodies are unchanged; wrappers select
 good/bad entries and provide output helpers. `SOURCE.json` records pinned sources,
 hashes, license and adaptations; upstream notices are retained.
+
+| Wrapper pair | Scenario |
+| --- | --- |
+| `stack_write` | Index 10 writes beyond ten elements; good entry uses a valid index or guard. |
+| `upper_read` | Index 10 reads beyond ten elements; good entry uses a valid index or guard. |
+| `lower_read_loop` | Copy loop reads from a pointer eight bytes before a buffer. |
+| `negative_read` | Index -5 passes an upper-only guard; good entry fixes the index or guard. |
+| `upper_read_loop` | Copy length from `strlen(dest)` exceeds a 50-byte source; good source has 100 bytes. |
 
 ```sh
 python3 scripts/evaluate.py --plugin build/ArrayBoundsPass.so --manifest tests/juliet/manifest.json --verify-reports --output results/juliet
 python3 scripts/validate_witnesses.py --manifest tests/juliet/manifest.json --output results/juliet/witnesses
 ```
 
-Expected: TP=3, FP=1, FN=0; precision=0.75, recall=1.0, F1=0.8571;
-report expectations pass; sanitizer validation reports 6 cases.
+Expected: TP=5, FP=2, FN=0; precision=0.7143, recall=1.0, F1=0.8333;
+report expectations pass; sanitizer validation reports 10 cases.
 
-The safe CWE127 loop remains a false alarm because its unsigned loop guard is not
-refined. Same-line load/store alerts count once. In its bad counterpart, UBSan
+Both safe copy loops remain false alarms: unsigned loop guards are not refined,
+and the new CWE126 loop also uses an unknown external `strlen` result. Same-line
+load/store alerts count once. In the bad CWE127 loop, UBSan
 stops at invalid pointer formation before the read; `witness_sites` permits that
 original location while static labels still identify the access. Initialization
 `memset` and external printing are not checked by the static model.
 
 ## SQLite function cases
 
-`tests/real/` tests SQLite 3.46.0's `sqlite3Get4byte` and `sqlite3Put4byte` with
-4-byte safe buffers and intentionally short 3-byte buffers. Portable bytewise logic
+`tests/real/` contains ten harnesses (five buggy/five safe) for SQLite 3.46.0's
+`sqlite3Get4byte` and `sqlite3Put4byte`. These remain two original functions.
+Portable bytewise logic
 is preserved; `always_inline` exposes objects to intraprocedural analysis and
 `#line` retains original locations. `SOURCE.json` records sources and adaptations.
 These are caller-misuse demonstrations, not discovered SQLite vulnerabilities.
+
+| Harness pair | Buggy / safe scenario |
+| --- | --- |
+| `sqlite_get`, `sqlite_put` | Direct four-byte operation in a 3-byte / 4-byte buffer. |
+| `sqlite_get_offset`, `sqlite_put_offset` | Four-byte operation at offset 2 / 1 in a 5-byte buffer. |
+| `sqlite_get_second_word` | Read at offset 4 in a 7-byte / 8-byte buffer. |
 
 ```sh
 python3 scripts/evaluate.py --plugin build/ArrayBoundsPass.so --manifest tests/real/manifest.json --verify-reports --output results/real
 python3 scripts/validate_witnesses.py --manifest tests/real/manifest.json --output results/real/witnesses
 ```
 
-Expected: TP=2, FP=0, FN=0; report expectations pass; sanitizer validation reports
-4 cases. Keep SQLite, Juliet and hand-written results as separate cohorts.
+Expected: TP=5, FP=0, FN=0; report expectations pass; sanitizer validation reports
+10 cases. Keep SQLite, Juliet and hand-written results as separate cohorts.
 
 ## Generated results
 
