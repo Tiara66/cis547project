@@ -62,5 +62,101 @@
         "count": 4
       }
     ]
+  },
+  {
+    "file": "sqlite_get_offset_bug.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "bug_sites": [
+      {
+        "file": "sqlite_util.c",
+        "line": 1481
+      }
+    ],
+    "supported": true,
+    "report_checks": [
+      {
+        "line": 1481,
+        "status": "definite",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "file": "sqlite_get_offset_safe.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "bug_sites": [],
+    "supported": true,
+    "report_checks": [
+      {
+        "status": "safe",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "file": "sqlite_put_offset_bug.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "bug_sites": [
+      {
+        "file": "sqlite_util.c",
+        "line": 1497
+      }
+    ],
+    "supported": true,
+    "report_checks": [
+      {
+        "line": 1497,
+        "status": "definite",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "file": "sqlite_put_offset_safe.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "bug_sites": [],
+    "supported": true,
+    "report_checks": [
+      {
+        "status": "safe",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "file": "sqlite_get_second_word_bug.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "bug_sites": [
+      {
+        "file": "sqlite_util.c",
+        "line": 1481
+      }
+    ],
+    "supported": true,
+    "report_checks": [
+      {
+        "line": 1481,
+        "status": "definite",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "file": "sqlite_get_second_word_safe.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "bug_sites": [],
+    "supported": true,
+    "report_checks": [
+      {
+        "status": "safe",
+        "count": 4
+      }
+    ]
   }
 ]

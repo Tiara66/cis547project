@@ -130,5 +130,85 @@
       }
     ],
     "known_limitation": "Expected false alarm: unsigned size_t loop guard is not refined by the current shared engine. Ground truth remains safe and the false positive is scored."
+  },
+  {
+    "file": "negative_read_bad.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "bug_sites": [
+      {
+        "file": "CWE127_Buffer_Underread__CWE839_negative_01.c",
+        "line": 35
+      }
+    ],
+    "supported": true,
+    "juliet_case": "CWE127_Buffer_Underread__CWE839_negative_01",
+    "juliet_variant": "bad",
+    "report_checks": [
+      {
+        "line": 35,
+        "status": "definite",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "file": "negative_read_good.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "bug_sites": [],
+    "supported": true,
+    "juliet_case": "CWE127_Buffer_Underread__CWE839_negative_01",
+    "juliet_variant": "good",
+    "report_checks": [
+      {
+        "function": "goodG2B",
+        "status": "safe",
+        "count": 1
+      },
+      {
+        "function": "goodB2G",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "file": "upper_read_loop_bad.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "bug_sites": [
+      {
+        "file": "CWE126_Buffer_Overread__char_declare_loop_01.c",
+        "line": 44
+      }
+    ],
+    "supported": true,
+    "juliet_case": "CWE126_Buffer_Overread__char_declare_loop_01",
+    "juliet_variant": "bad",
+    "report_checks": [
+      {
+        "line": 44,
+        "status": "possible",
+        "count": 2
+      }
+    ],
+    "known_limitation": "Loop bounds from external strlen and unsigned comparison remain unknown; same-line load/store alerts count once. The good-case false positive remains scored."
+  },
+  {
+    "file": "upper_read_loop_good.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "bug_sites": [],
+    "supported": true,
+    "juliet_case": "CWE126_Buffer_Overread__char_declare_loop_01",
+    "juliet_variant": "good",
+    "report_checks": [
+      {
+        "line": 77,
+        "status": "possible",
+        "count": 2
+      }
+    ],
+    "known_limitation": "Loop bounds from external strlen and unsigned comparison remain unknown; same-line load/store alerts count once. The good-case false positive remains scored."
   }
 ]

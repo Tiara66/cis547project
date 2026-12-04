@@ -555,5 +555,21 @@
         "count": 0
       }
     ]
+  },
+  {
+    "file": "infeasible_path_bug.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [
+      6
+    ],
+    "supported": true,
+    "witness_input": 0,
+    "report_checks": [
+      {
+        "line": 6,
+        "status": "definite",
+        "count": 1
+      }
+    ]
   }
 ]

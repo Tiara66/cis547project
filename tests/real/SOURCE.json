@@ -18,5 +18,16 @@
     "Add static inline always_inline to expose stack buffers without interprocedural summaries.",
     "#line preserves upstream source line numbers.",
     "Short-buffer harnesses deliberately violate the documented 4-byte access requirement; not claimed as SQLite defects."
-  ]
+  ],
+  "harness_coverage": {
+    "case_count": 10,
+    "buggy": 5,
+    "safe": 5,
+    "scenarios": [
+      "Direct get/put with 3-byte versus 4-byte buffers.",
+      "Get/put at offsets 2 versus 1 in a 5-byte buffer.",
+      "Read a second 4-byte word at offset 4 in 7-byte versus 8-byte buffers."
+    ],
+    "note": "Ten caller harnesses around the same two original functions, not ten independent upstream functions or vulnerabilities."
+  }
 }
