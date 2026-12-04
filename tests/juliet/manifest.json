@@ -1,0 +1,134 @@
+[
+  {
+    "file": "stack_write_bad.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "bug_sites": [
+      {
+        "file": "CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c",
+        "line": 36
+      }
+    ],
+    "supported": true,
+    "juliet_case": "CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01",
+    "juliet_variant": "bad",
+    "report_checks": [
+      {
+        "line": 36,
+        "status": "definite",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "file": "stack_write_good.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "bug_sites": [],
+    "supported": true,
+    "juliet_case": "CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01",
+    "juliet_variant": "good",
+    "report_checks": [
+      {
+        "function": "goodG2B",
+        "status": "safe",
+        "count": 2
+      },
+      {
+        "function": "goodB2G",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "file": "upper_read_bad.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "bug_sites": [
+      {
+        "file": "CWE126_Buffer_Overread__CWE129_large_01.c",
+        "line": 35
+      }
+    ],
+    "supported": true,
+    "juliet_case": "CWE126_Buffer_Overread__CWE129_large_01",
+    "juliet_variant": "bad",
+    "report_checks": [
+      {
+        "line": 35,
+        "status": "definite",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "file": "upper_read_good.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "bug_sites": [],
+    "supported": true,
+    "juliet_case": "CWE126_Buffer_Overread__CWE129_large_01",
+    "juliet_variant": "good",
+    "report_checks": [
+      {
+        "function": "goodG2B",
+        "status": "safe",
+        "count": 1
+      },
+      {
+        "function": "goodB2G",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "file": "lower_read_loop_bad.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "bug_sites": [
+      {
+        "file": "CWE127_Buffer_Underread__char_declare_loop_01.c",
+        "line": 39
+      }
+    ],
+    "supported": true,
+    "juliet_case": "CWE127_Buffer_Underread__char_declare_loop_01",
+    "juliet_variant": "bad",
+    "report_checks": [
+      {
+        "line": 39,
+        "status": "possible",
+        "count": 2
+      }
+    ],
+    "witness_sites": [
+      {
+        "file": "CWE127_Buffer_Underread__char_declare_loop_01.c",
+        "line": 30
+      },
+      {
+        "file": "CWE127_Buffer_Underread__char_declare_loop_01.c",
+        "line": 39
+      }
+    ],
+    "witness_note": "UBSan may stop at original invalid pointer formation before the labeled loop read. Both original locations are valid bug-witness sites; static scoring targets the actual read."
+  },
+  {
+    "file": "lower_read_loop_good.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "bug_sites": [],
+    "supported": true,
+    "juliet_case": "CWE127_Buffer_Underread__char_declare_loop_01",
+    "juliet_variant": "good",
+    "report_checks": [
+      {
+        "function": "goodG2B",
+        "line": 68,
+        "status": "possible",
+        "count": 2
+      }
+    ],
+    "known_limitation": "Expected false alarm: unsigned size_t loop guard is not refined by the current shared engine. Ground truth remains safe and the false positive is scored."
+  }
+]

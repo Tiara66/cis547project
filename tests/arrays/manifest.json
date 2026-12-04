@@ -403,5 +403,157 @@
         "status": "safe"
       }
     ]
+  },
+  {
+    "file": "phi_index_bug.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [
+      10
+    ],
+    "supported": true,
+    "witness_input": 0,
+    "report_checks": [
+      {
+        "line": 10,
+        "status": "possible"
+      }
+    ]
+  },
+  {
+    "file": "phi_index_safe.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "supported": true,
+    "witness_input": 0,
+    "report_checks": [
+      {
+        "line": 10,
+        "status": "safe"
+      }
+    ]
+  },
+  {
+    "file": "guarded_index_bug.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [
+      5
+    ],
+    "supported": true,
+    "witness_input": 4,
+    "report_checks": [
+      {
+        "line": 5,
+        "status": "possible"
+      }
+    ]
+  },
+  {
+    "file": "guarded_index_safe.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "supported": true,
+    "witness_input": 4,
+    "report_checks": [
+      {
+        "line": 5,
+        "status": "safe"
+      }
+    ]
+  },
+  {
+    "file": "dynamic_loop_bug.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [
+      5
+    ],
+    "supported": true,
+    "witness_input": 1,
+    "report_checks": [
+      {
+        "line": 5,
+        "status": "possible"
+      }
+    ]
+  },
+  {
+    "file": "dynamic_loop_safe.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "supported": true,
+    "witness_input": 1,
+    "report_checks": [
+      {
+        "line": 5,
+        "status": "safe"
+      }
+    ]
+  },
+  {
+    "file": "loop_exit_bug.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [
+      8
+    ],
+    "supported": true,
+    "witness_input": 1,
+    "report_checks": [
+      {
+        "line": 8,
+        "status": "definite"
+      }
+    ]
+  },
+  {
+    "file": "loop_exit_safe.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "supported": true,
+    "witness_input": 1,
+    "report_checks": [
+      {
+        "line": 8,
+        "status": "safe"
+      }
+    ]
+  },
+  {
+    "file": "narrow_phi_bug.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [
+      9
+    ],
+    "supported": true,
+    "witness_input": 1,
+    "report_checks": [
+      {
+        "line": 9,
+        "status": "possible"
+      }
+    ]
+  },
+  {
+    "file": "narrow_phi_safe.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "supported": true,
+    "witness_input": 1,
+    "report_checks": [
+      {
+        "line": 9,
+        "status": "safe"
+      }
+    ]
+  },
+  {
+    "file": "infeasible_path_safe.c",
+    "bug_class": "array_bounds",
+    "bug_lines": [],
+    "supported": true,
+    "report_checks": [
+      {
+        "line": 6,
+        "count": 0
+      }
+    ]
   }
 ]

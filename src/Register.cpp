@@ -7,11 +7,12 @@
 using namespace llvm;
 namespace {
 struct ArrayBoundsPass : PassInfoMixin<ArrayBoundsPass> {
-  explicit ArrayBoundsPass(bool constantsOnly = false) : ConstantsOnly(constantsOnly) {}
-  bool ConstantsOnly;
+  explicit ArrayBoundsPass(bool constantsOnly = false, bool narrowing = true, bool refinement = true)
+      : ConstantsOnly(constantsOnly), Narrowing(narrowing), Refinement(refinement) {}
+  bool ConstantsOnly, Narrowing, Refinement;
   PreservedAnalyses run(Function &F, FunctionAnalysisManager &) {
     if (F.isDeclaration()) return PreservedAnalyses::all();
-    bounds::ArrayRangeAdapter ranges(F, ConstantsOnly);
+    bounds::ArrayRangeAdapter ranges(F, ConstantsOnly, Narrowing, Refinement);
     bounds::checkFunction(F,
       [&](const Value *V, const Instruction *At) { return ranges.query(V, At); },
       [&](const Instruction *At) { return ranges.reachable(At); });
@@ -40,8 +41,12 @@ extern "C" LLVM_ATTRIBUTE_WEAK PassPluginLibraryInfo llvmGetPassPluginInfo() {
             interval::StraightLineRangesPass(interval::ReportMode::SignedAddition)));
         return true;
       }
-      if(name!="array-bounds" && name!="array-bounds-constants") return false;
-      MPM.addPass(createModuleToFunctionPassAdaptor(ArrayBoundsPass(name == "array-bounds-constants"))); return true;
+      if (name != "array-bounds" && name != "array-bounds-constants" &&
+          name != "array-bounds-no-narrowing" && name != "array-bounds-no-refinement") return false;
+      MPM.addPass(createModuleToFunctionPassAdaptor(ArrayBoundsPass(
+          name == "array-bounds-constants", name != "array-bounds-no-narrowing",
+          name != "array-bounds-no-refinement")));
+      return true;
     });
   }};
 }

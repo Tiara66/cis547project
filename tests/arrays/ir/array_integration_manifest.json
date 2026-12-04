@@ -39,21 +39,194 @@
         "status": "possible"
       },
       {
-        "function": "cycle_fallback",
+        "function": "post_test_loop",
         "status": "possible",
         "reason": "unknown offset"
+      },
+      {
+        "function": "phi_merge",
+        "status": "safe",
+        "offset_lower": 4,
+        "offset_upper": 12
+      },
+      {
+        "function": "header_guard_loop",
+        "status": "safe",
+        "offset_lower": 0,
+        "offset_upper": 12
+      },
+      {
+        "function": "refined_dead",
+        "count": 0
+      },
+      {
+        "function": "narrowed_phi",
+        "status": "safe",
+        "offset_lower": 0,
+        "offset_upper": 4
+      },
+      {
+        "function": "narrowed_dead",
+        "count": 0
       }
     ],
     "stats_checks": [
       {
-        "function": "cycle_fallback",
-        "engine": "cycle_fallback",
-        "convergence_iterations": null
+        "function": "post_test_loop",
+        "engine": "shared_cfg"
       },
       {
         "function": "cross_block",
         "engine": "shared_cfg"
       }
-    ]
+    ],
+    "report_checks_by_variant": {
+      "array-bounds-no-narrowing": [
+        {
+          "function": "range_safe",
+          "status": "safe",
+          "offset_lower": 0,
+          "offset_upper": 255
+        },
+        {
+          "function": "range_partial",
+          "status": "possible"
+        },
+        {
+          "function": "cross_block",
+          "status": "safe",
+          "offset_lower": 12
+        },
+        {
+          "function": "unreachable_access",
+          "count": 0
+        },
+        {
+          "function": "one_past_pointer",
+          "count": 0
+        },
+        {
+          "function": "wide_access",
+          "status": "definite",
+          "access_bytes": 8
+        },
+        {
+          "function": "overflow_index",
+          "status": "possible"
+        },
+        {
+          "function": "post_test_loop",
+          "status": "possible",
+          "reason": "unknown offset"
+        },
+        {
+          "function": "phi_merge",
+          "status": "safe",
+          "offset_lower": 4,
+          "offset_upper": 12
+        },
+        {
+          "function": "header_guard_loop",
+          "status": "safe",
+          "offset_lower": 0,
+          "offset_upper": 12
+        },
+        {
+          "function": "refined_dead",
+          "count": 0
+        },
+        {
+          "function": "narrowed_phi",
+          "status": "possible"
+        },
+        {
+          "function": "narrowed_dead",
+          "count": 1,
+          "status": "definite"
+        }
+      ],
+      "array-bounds-no-refinement": [
+        {
+          "function": "range_safe",
+          "status": "safe",
+          "offset_lower": 0,
+          "offset_upper": 255
+        },
+        {
+          "function": "range_partial",
+          "status": "possible"
+        },
+        {
+          "function": "cross_block",
+          "status": "safe",
+          "offset_lower": 12
+        },
+        {
+          "function": "unreachable_access",
+          "count": 0
+        },
+        {
+          "function": "one_past_pointer",
+          "count": 0
+        },
+        {
+          "function": "wide_access",
+          "status": "definite",
+          "access_bytes": 8
+        },
+        {
+          "function": "overflow_index",
+          "status": "possible"
+        },
+        {
+          "function": "post_test_loop",
+          "status": "possible",
+          "reason": "unknown offset"
+        },
+        {
+          "function": "phi_merge",
+          "status": "safe",
+          "offset_lower": 4,
+          "offset_upper": 12
+        },
+        {
+          "function": "header_guard_loop",
+          "status": "possible"
+        },
+        {
+          "function": "refined_dead",
+          "count": 1,
+          "status": "definite"
+        },
+        {
+          "function": "narrowed_phi",
+          "status": "safe",
+          "offset_lower": 0,
+          "offset_upper": 4
+        },
+        {
+          "function": "narrowed_dead",
+          "count": 1,
+          "status": "definite"
+        }
+      ]
+    },
+    "stats_checks_by_variant": {
+      "array-bounds-no-narrowing": [
+        {
+          "function": "narrowed_phi",
+          "narrowing_enabled": false,
+          "refinement_enabled": true,
+          "narrowing_sweeps": 0
+        }
+      ],
+      "array-bounds-no-refinement": [
+        {
+          "function": "refined_dead",
+          "narrowing_enabled": true,
+          "refinement_enabled": false
+        }
+      ]
+    }
   }
 ]

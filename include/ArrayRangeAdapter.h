@@ -8,7 +8,8 @@ namespace bounds {
 // No changes to Interval, IntervalTransfer or IntervalCFG are required.
 class ArrayRangeAdapter {
 public:
-  explicit ArrayRangeAdapter(llvm::Function &F, bool constantsOnly = false);
+  explicit ArrayRangeAdapter(llvm::Function &F, bool constantsOnly = false,
+                             bool narrowing = true, bool refinement = true);
   std::optional<Range> query(const llvm::Value *, const llvm::Instruction *) const;
   bool reachable(const llvm::Instruction *) const;
   void reportStats(llvm::Function &) const;
@@ -16,6 +17,7 @@ private:
   std::set<const llvm::BasicBlock *> ReachableBlocks;
   std::map<const llvm::Instruction *, interval::State> Before;
   bool ConstantOnly = false;
-  bool Cyclic = false;
+  bool Narrowing = true, Refinement = true;
+  unsigned Visits = 0, Sweeps = 0;
 };
 } // namespace bounds
