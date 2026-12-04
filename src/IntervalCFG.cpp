@@ -362,7 +362,7 @@ const BlockState *IntervalCFG::getOutState(
     return It == OutMap.end() ? nullptr : &It->second;
 }
 
-void IntervalCFG::run(llvm::Function &F, bool narrowing, bool refinement) {
+void IntervalCFG::run(llvm::Function &F, bool narrowing, bool refinement, bool widening) {
     visits = sweeps = 0;
     InMap.clear();
     OutMap.clear();
@@ -393,7 +393,7 @@ void IntervalCFG::run(llvm::Function &F, bool narrowing, bool refinement) {
         Candidate = joinState(InMap.at(BB), Candidate);
 
         // Widening
-        if (Headers.count(BB))
+        if (widening && Headers.count(BB))
             Candidate = widenState(InMap.at(BB), Candidate);
 
         InMap[BB] = Candidate;

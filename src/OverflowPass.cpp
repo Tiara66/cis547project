@@ -22,7 +22,7 @@ PreservedAnalyses OverflowPass::run(Function &f, FunctionAnalysisManager &) {
   if (f.isDeclaration())
     return PreservedAnalyses::all();
   IntervalCFG cfg;
-  cfg.run(f, narrowing, refinement);
+  cfg.run(f, narrowing, refinement, widening);
   for (auto &block : f) {
     auto *entry = cfg.getInState(&block);
     if (!entry || !entry->reachable)

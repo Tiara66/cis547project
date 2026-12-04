@@ -3,8 +3,8 @@
 
 namespace interval {
 struct OverflowPass : llvm::PassInfoMixin<OverflowPass> {
-  bool narrowing, refinement;
-  OverflowPass(bool narrow, bool refine) : narrowing(narrow), refinement(refine) {}
+  bool narrowing, refinement, widening;
+  OverflowPass(bool narrow, bool refine, bool widen) : narrowing(narrow), refinement(refine), widening(widen) {}
   llvm::PreservedAnalyses run(llvm::Function &, llvm::FunctionAnalysisManager &);
 };
 }

@@ -20,7 +20,7 @@ BlockState joinState(const BlockState &A, const BlockState &B);
 
 class IntervalCFG {
 public:
-    void run(llvm::Function &F, bool narrowing = true, bool refinement = true);
+    void run(llvm::Function &F, bool narrowing = true, bool refinement = true, bool widening = true);
     unsigned visits = 0, sweeps = 0;
 
     const BlockState *getInState(

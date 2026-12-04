@@ -8,8 +8,8 @@
 using namespace llvm;
 namespace bounds {
 ArrayRangeAdapter::ArrayRangeAdapter(Function &F, bool constantsOnly,
-                                     bool narrowing, bool refinement)
-    : ConstantOnly(constantsOnly), Narrowing(narrowing), Refinement(refinement) {
+                                     bool narrowing, bool refinement, bool widening)
+    : ConstantOnly(constantsOnly), Narrowing(narrowing), Refinement(refinement), Widening(widening) {
   if (F.isDeclaration()) return;
   if (ConstantOnly) {
     // The baseline deliberately does not use value ranges or branch refinement.
@@ -23,7 +23,7 @@ ArrayRangeAdapter::ArrayRangeAdapter(Function &F, bool constantsOnly,
   }
 
   interval::IntervalCFG cfg;
-  cfg.run(F, Narrowing, Refinement);
+  cfg.run(F, Narrowing, Refinement, Widening);
   Visits = cfg.visits;
   Sweeps = cfg.sweeps;
   for (auto &BB : F) {
@@ -60,6 +60,7 @@ void ArrayRangeAdapter::reportStats(Function &F) const {
     {"engine", ConstantOnly ? "constants" : "shared_cfg"},
     {"narrowing_enabled", !ConstantOnly && Narrowing},
     {"refinement_enabled", !ConstantOnly && Refinement},
+    {"widening_enabled", !ConstantOnly && Widening},
     {"reachable_blocks", int64_t(ReachableBlocks.size())},
     {"instruction_states", int64_t(Before.size())},
     {"worklist_visits", int64_t(Visits)}, {"narrowing_sweeps", int64_t(Sweeps)}};

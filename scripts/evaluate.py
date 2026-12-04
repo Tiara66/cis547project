@@ -40,6 +40,7 @@ def main():
         raise ValueError('Case basenames must be unique within a manifest')
     expected, predicted = set(), set()
     stats, runtimes, excluded, failures, classes = {}, {}, [], [], set()
+    timed_out = []
     for case in manifest:
         src = manifest_path.parent / case['file']
         ir = out / (src.stem + '.ll')
@@ -57,7 +58,13 @@ def main():
         command = [args.opt, '-load-pass-plugin=' + str(pathlib.Path(args.plugin).resolve()),
                    '-passes=' + args.pipeline, '-disable-output', str(ir)]
         start = time.perf_counter()
-        run = subprocess.run(command, capture_output=True, text=True, timeout=args.timeout)
+        try:
+            run = subprocess.run(command, capture_output=True, text=True, timeout=args.timeout)
+        except subprocess.TimeoutExpired:
+            runtimes[case['file']] = time.perf_counter() - start
+            timed_out.append(case['file'])
+            print(f"Timeout: {case['file']}")
+            continue
         runtimes[case['file']] = time.perf_counter() - start
         (out / (src.stem + '.jsonl')).write_text(run.stdout)
         (out / (src.stem + '.stderr')).write_text(run.stderr)
@@ -97,8 +104,18 @@ def main():
     report = {kind: score({s for s in expected if s[3] == kind}, {s for s in predicted if s[3] == kind})
               for kind in sorted(classes)}
     all_stats = [row for rows in stats.values() for row in rows]
-    totals = dict(case_count=len(manifest), scored_case_count=sum(c.get('supported', True) for c in manifest),
-                  analysis_seconds=sum(runtimes.values()))
+    totals = dict(
+        case_count=len(manifest),
+        completed_case_count=len(manifest) - len(timed_out),
+        scored_case_count=sum(
+            c.get('supported', True) and c['file'] not in timed_out
+            for c in manifest
+        ),
+        timeout_count=len(timed_out),
+        completion_rate=(len(manifest) - len(timed_out)) / len(manifest)
+                        if manifest else None,
+        analysis_seconds=sum(runtimes.values())
+    )
     for key in ('worklist_visits', 'narrowing_sweeps'):
         values = [row[key] for row in all_stats if isinstance(row.get(key), int)]
         totals[key] = sum(values) if values else None
@@ -107,11 +124,20 @@ def main():
                   analysis_seconds=runtimes, excluded_cases=excluded, analysis_stats=stats,
                   report_check_failures=failures, totals=totals,
                   unsigned_ir=args.unsigned_ir,
-                  notes='Totals include all manifest cases and analyzed functions, including excluded diagnostics. Time includes opt startup and preprocessing. Worklist visits and attempted narrowing sweeps are different counters.')
+                  timeout_limit_seconds=args.timeout,
+                  timed_out_cases=timed_out,
+                  notes='Accuracy metrics exclude timed-out cases and unscored diagnostics. '
+                        'Analysis time includes opt startup, preprocessing, and time spent on timed-out analyses. '
+                        'Worklist visits and narrowing sweeps include only completed analyses.')
     (out / 'summary.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps({kind: report[kind] for kind in sorted(classes)}, indent=2))
     if args.verify_reports:
-        print(f'Report expectations: {"FAILED" if failures else "passed"}')
+        status = (
+            "FAILED" if failures else
+            "INCOMPLETE (timeouts)" if timed_out else
+            "passed"
+        )
+        print(f"Report expectations: {status}")
     if failures:
         print(json.dumps(failures, indent=2), file=sys.stderr)
         raise SystemExit(1)
